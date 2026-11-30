@@ -185,6 +185,7 @@ model SourcingEvent {
 
   startsAt       DateTime?
   endsAt         DateTime?
+  closedAt       DateTime?
 
   createdById    String
 

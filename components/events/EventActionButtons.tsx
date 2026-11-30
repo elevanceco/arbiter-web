@@ -80,13 +80,27 @@ export function EventActionButtons({ event }: { event: EventDetails }) {
           description="Suppliers will no longer be able to submit prices. They can still open their link and will see that prices are under review."
           confirmLabel="Close round"
           disabled={pending}
-          onConfirm={() => startTransition(() => closeRoundAction(event.id))}
+          onConfirm={() => {
+            startTransition(async () => {
+              const result = await closeRoundAction(event.id);
+
+              if (!result.success) {
+                toast.error(result.error);
+                return;
+              }
+
+              toast.success("RFQ round closed successfully");
+            });
+          }}
         />
       )}
 
       {a.showRenegotiate && (
         <Button variant="outline">
-          <Link href={`/events/${event.id}/renegotiate`}>
+          <Link
+            href={`/events/${event.id}/renegotiate`}
+            className="flex items-center"
+          >
             <RefreshCw className="mr-2 h-4 w-4" /> Renegotiate
           </Link>
         </Button>
@@ -94,7 +108,10 @@ export function EventActionButtons({ event }: { event: EventDetails }) {
 
       {a.showAward && (
         <Button>
-          <Link href={`/events/${event.id}/award`}>
+          <Link
+            href={`/events/${event.id}/award`}
+            className="flex items-center"
+          >
             <Trophy className="mr-2 h-4 w-4" /> Award supplier
           </Link>
         </Button>

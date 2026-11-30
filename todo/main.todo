@@ -62,6 +62,9 @@ Event:
     ✔ extend due date function @started(26-11-25 06:37) @done(26-11-26 06:49) @lasted(1d12m31s)
     ✔ supplier udah berhasil submit quotation, tapi belom muncul di QuotationsTab (coba cek berhasil kesubmit atau engga quotationnya) @started(26-11-26 18:33) @done(26-11-26 18:52) @lasted(19m1s)
 
+    Quotation Tab:
+        ☐ tambahin button untuk Quotation Analysis (bandingin quotation antar supplier - belum kepikiran sih kerennya gimana -> cari tau juga Premium Featuresnya bisa gimana)
+
 Supplier Submit:
     ✔ testing supplier invitation yang dikirim dari email @done(26-11-18 06:38)
     ✔ coba accept RFQnya @started(26-11-18 06:38) @done(26-11-18 06:39) @lasted(1m5s)
@@ -78,12 +81,22 @@ Supplier Submit:
         ✔ validasi harga & quantity hanya boleh angka @done(26-11-26 06:54)
         ✔ submit quotation @done(26-11-26 06:55)
         ☐ gabisa submit jika sudah lewat due date
+        ☐ gabisa submit jika sudah closed round
 
 Buyer Quotation's Tab:
     ✔ wire model Quoation dengan QuotationsTab @started(26-11-26 18:55) @done(26-11-26 19:14) @lasted(19m30s)
     ✔ buat UI yang rapih, utamain bisa compare harga antar vendor @started(26-11-26 19:14) @done(26-11-27 06:43) @lasted(11h29m11s)
 
 Close Round:
-    ☐ munculin close round saat RFQ masih open.
-    ☐ action close round
-    ☐ buat warning jika supplier belum ada yang submit quotation, "Are you sure you want to close this round? No suppliers have submitted their quotation"
+    ✔ munculin close round saat RFQ masih open. @done(26-11-28 14:50)
+    ✔ action close round @done(26-11-28 14:50)
+
+Renegotiate:
+    ✔ Create getRenegotiationEvent server query @done(26-11-29 16:59)
+    ✔ Build the closed-event page and header @done(26-11-29 16:59)
+    ✔ Build supplier quotation summaries @done(26-11-29 16:59)
+    ✔ Add expandable quotation details @done(26-11-29 16:59)
+    ✔ Add supplier selection @done(26-11-29 16:59)
+    ☐ Add per-supplier deadline and notes
+    ☐ Build request review section
+    ☐ Implement sending and supplier-side renegotiation submissions

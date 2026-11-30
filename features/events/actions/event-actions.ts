@@ -1,10 +1,10 @@
 "use server";
 
+import { createAuditLog } from "@/features/audit/server/createAuditLog";
 import { resolveOrganizationContext } from "@/features/organizations/server/resolveOrganization";
 import { getSession } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/prisma";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 export async function openRoundAction(eventId: string) {
   // 1. Check user logged in or not
@@ -39,10 +39,16 @@ export async function openRoundAction(eventId: string) {
 export async function closeRoundAction(eventId: string) {
   try {
     const organizationContext = await resolveOrganizationContext();
+    const organizationId = organizationContext.organization?.id;
+
+    if (!organizationId) {
+      return { success: false, error: "Organization not found" };
+    }
+
     const event = await prisma.sourcingEvent.findFirst({
       where: {
         id: eventId,
-        organizationId: organizationContext.organization?.id,
+        organizationId,
       },
       select: {
         id: true,
@@ -61,15 +67,35 @@ export async function closeRoundAction(eventId: string) {
       };
     }
 
-    await prisma.sourcingEvent.update({
-      where: { id: event.id },
-      data: {
-        status: "CLOSED",
-        closedAt: new Date(),
-      },
-    });
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.sourcingEvent.updateMany({
+        where: {
+          id: event.id,
+          organizationId,
+          status: "OPEN",
+        },
+        data: {
+          status: "CLOSED",
+          closedAt: new Date(),
+        },
+      });
 
-    // TODO: Create audit record if applicable.
+      // Protect against concurrent status changes.
+      if (result.count !== 1) {
+        throw new Error("RFQ is no longer open");
+      }
+
+      await createAuditLog({
+        tx,
+        eventId: event.id,
+        action: "Close Round",
+        actorType: "BUYER",
+        metadata: {
+          previousStatus: "OPEN",
+          newStatus: "CLOSED",
+        },
+      });
+    });
 
     revalidatePath("/events");
     revalidatePath(`/events/${event.id}`);
