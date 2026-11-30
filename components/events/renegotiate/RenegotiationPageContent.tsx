@@ -59,9 +59,25 @@ export function RenegotiationPageContent({ event }: Props) {
     [event.suppliers, selectedSupplierIds],
   );
 
-  const allDeadlinesConfigured = selectedSuppliers.every(
-    (supplier) => supplierConfigs[supplier.eventSupplierId]?.deadline,
-  );
+  const allRequirementsConfigured = selectedSuppliers.every((supplier) => {
+    const config = supplierConfigs[supplier.eventSupplierId];
+
+    if (!config?.deadline) return false;
+
+    if (config.items.length !== supplier.latest.lines.length) {
+      return false;
+    }
+
+    return config.items.every((item) => {
+      const quantity = Number(item.requestedQuantity);
+
+      return (
+        item.requestedQuantity.trim() !== "" &&
+        Number.isFinite(quantity) &&
+        quantity > 0
+      );
+    });
+  });
 
   function toggleSupplier(eventSupplierId: string) {
     const isSelected = selectedSupplierIds.includes(eventSupplierId);
@@ -109,13 +125,34 @@ export function RenegotiationPageContent({ event }: Props) {
   }
 
   const reviewSuppliers: RenegotiationReviewSupplier[] = selectedSuppliers.map(
-    (supplier) => ({
-      eventSupplierId: supplier.eventSupplierId,
-      supplierName: supplier.supplierName,
-      deadline: supplierConfigs[supplier.eventSupplierId]?.deadline ?? "",
-      instructions:
-        supplierConfigs[supplier.eventSupplierId]?.instructions ?? "",
-    }),
+    (supplier) => {
+      const config =
+        supplierConfigs[supplier.eventSupplierId] ??
+        createInitialSupplierConfig(supplier);
+
+      return {
+        eventSupplierId: supplier.eventSupplierId,
+        supplierName: supplier.supplierName,
+        deadline: config.deadline,
+        instructions: config.instructions,
+        items: supplier.latest.lines.map((line) => {
+          const itemConfig = config.items.find(
+            (item) => item.itemId === line.itemId,
+          );
+
+          return {
+            itemId: line.itemId,
+            itemName: line.itemName,
+            unit: line.unit,
+            originalQuotedQuantity: line.quotedQuantity,
+            originalUnitPrice: line.unitPrice,
+            requestedQuantity: itemConfig?.requestedQuantity ?? "",
+            targetUnitPrice: itemConfig?.targetUnitPrice ?? "",
+            currency: supplier.latest.currency,
+          };
+        }),
+      };
+    },
   );
 
   return (
@@ -309,7 +346,7 @@ export function RenegotiationPageContent({ event }: Props) {
 
                 <button
                   type="button"
-                  disabled={!allDeadlinesConfigured}
+                  disabled={!allRequirementsConfigured}
                   onClick={() => setStep("REVIEW")}
                   className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
