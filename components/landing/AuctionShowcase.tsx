@@ -8,8 +8,8 @@ export default function AuctionShowcase() {
           Turn negotiation rounds into a live, structured competition.
         </h2>
         <p className="text-lg text-slate-600 mb-8">
-          Stop making endless phone calls to negotiate. Run an optional live
-          reverse auction where suppliers compete securely in real time.
+          Stop making endless phone calls to negotiate. Run RFQs where suppliers
+          compete securely in real time.
         </p>
 
         <div className="space-y-6">

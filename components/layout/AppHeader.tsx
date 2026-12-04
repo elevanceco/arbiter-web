@@ -13,7 +13,9 @@ import {
   Building2,
   Settings,
   LogOut,
+  ChevronRight,
 } from "lucide-react";
+
 import {
   Sheet,
   SheetContent,
@@ -21,20 +23,30 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+
 import LogoTextOnly from "../ui/LogoTextOnly";
 import { authClient } from "@/lib/auth/auth-client";
 
 interface AppHeaderProps {
-  user: { name: string; email: string; image?: string | null };
-  organization: { name: string; slug: string };
+  user: {
+    name: string;
+    email: string;
+    image?: string | null;
+  };
+  organization: {
+    name: string;
+    slug: string;
+  };
   role: string;
 }
 
 export function AppHeader({ user, organization, role }: AppHeaderProps) {
-  const firstName = user.name?.split(" ")[0] || "there";
   const pathname = usePathname();
   const router = useRouter();
+
   const [open, setOpen] = useState(false);
+
+  const firstName = user.name?.split(" ")[0] || "there";
 
   const handleLogout = async () => {
     await authClient.signOut();
@@ -42,120 +54,283 @@ export function AppHeader({ user, organization, role }: AppHeaderProps) {
   };
 
   const navItems = [
-    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Events", href: "/events", icon: FileText },
-    { name: "Suppliers", href: "/suppliers", icon: Building2 },
+    {
+      name: "Dashboard",
+      href: "/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      name: "RFQs",
+      href: "/events",
+      icon: FileText,
+    },
+    {
+      name: "Suppliers",
+      href: "/suppliers",
+      icon: Building2,
+    },
   ];
 
+  // ---------------------------------------------------------------------------
+  // Context-aware header
+  // ---------------------------------------------------------------------------
+
+  const getPageContext = () => {
+    if (pathname === "/dashboard") {
+      return {
+        title: `Welcome back, ${firstName}`,
+        description: "Here's what's happening with your sourcing.",
+      };
+    }
+
+    if (pathname === "/events") {
+      return {
+        title: "RFQs",
+        description: "Manage your sourcing activities.",
+      };
+    }
+
+    if (pathname === "/events/new") {
+      return {
+        title: "Create RFQ",
+        description: "Set up a new sourcing event.",
+      };
+    }
+
+    if (pathname.endsWith("/quotations")) {
+      return {
+        title: "Quotation comparison",
+        description: "Review and compare supplier quotations.",
+      };
+    }
+
+    if (pathname.endsWith("/suppliers")) {
+      return {
+        title: "Suppliers",
+        description: "Manage suppliers invited to this RFQ.",
+      };
+    }
+
+    if (pathname.endsWith("/award")) {
+      return {
+        title: "Award decision",
+        description: "Review and finalize your sourcing decision.",
+      };
+    }
+
+    if (pathname.endsWith("/edit")) {
+      return {
+        title: "Edit RFQ",
+        description: "Update your sourcing requirements.",
+      };
+    }
+
+    if (pathname.startsWith("/events/")) {
+      return {
+        title: "RFQ workspace",
+        description: "Manage details, suppliers, and quotations.",
+      };
+    }
+
+    if (pathname.startsWith("/suppliers")) {
+      return {
+        title: "Supplier directory",
+        description: "Manage your supplier relationships.",
+      };
+    }
+
+    if (pathname.startsWith("/settings")) {
+      return {
+        title: "Settings",
+        description: "Manage your workspace preferences.",
+      };
+    }
+
+    return {
+      title: "Arbiter",
+      description: "Your sourcing workspace.",
+    };
+  };
+
+  const pageContext = getPageContext();
+
+  const showCreateRFQ = pathname === "/dashboard";
+
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-x-4 border-b border-slate-200 bg-white px-4 sm:gap-x-6 sm:px-6 lg:px-8">
-      {/* Mobile Menu (Sheet) */}
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
+      {/* ------------------------------------------------------------------ */}
+      {/* Mobile navigation                                                  */}
+      {/* ------------------------------------------------------------------ */}
+
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger className="-m-2.5 p-2.5 text-slate-700 md:hidden hover:bg-slate-100 rounded-md transition-colors">
-          <span className="sr-only">Open sidebar</span>
-          <Menu className="h-6 w-6" aria-hidden="true" />
+        <SheetTrigger
+          className="ml-3 flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 md:hidden"
+          aria-label="Open navigation"
+        >
+          <Menu className="h-5 w-5" />
         </SheetTrigger>
+
         <SheetContent
           side="left"
-          className="w-72 p-0 flex flex-col bg-slate-900 text-slate-300 border-r-slate-800"
+          className="flex w-72 flex-col border-r border-slate-800 bg-slate-950 p-0 text-slate-300"
         >
-          <SheetHeader className="hidden">
-            <SheetTitle>Mobile Menu</SheetTitle>
+          <SheetHeader className="sr-only">
+            <SheetTitle>Arbiter navigation</SheetTitle>
           </SheetHeader>
 
           {/* Branding */}
-          <div className="flex h-16 shrink-0 items-center px-6 border-b border-slate-800">
+          <div className="flex h-16 shrink-0 items-center border-b border-slate-800 px-6">
             <Link
               href="/dashboard"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 text-white font-bold tracking-tight"
+              className="flex items-center gap-2.5"
             >
               <Image
                 src="/logo.png"
                 alt="Arbiter"
                 width={28}
                 height={28}
-                className="w-7 h-7 rounded"
+                className="h-7 w-7 rounded"
                 priority
               />
+
               <LogoTextOnly isDarkMode />
             </Link>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5">
+            <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              Workspace
+            </p>
+
             {navItems.map((item) => {
-              const isActive = pathname.startsWith(item.href);
+              const isActive =
+                item.href === "/dashboard"
+                  ? pathname === "/dashboard"
+                  : pathname.startsWith(item.href);
+
               return (
                 <Link
                   key={item.name}
                   href={item.href}
                   onClick={() => setOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-blue-600 text-white"
-                      : "hover:bg-slate-800 hover:text-white"
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
                   }`}
                 >
                   <item.icon
-                    className={`h-5 w-5 ${isActive ? "text-blue-200" : "text-slate-400"}`}
+                    className={`h-4.5 w-4.5 ${
+                      isActive ? "text-blue-100" : "text-slate-500"
+                    }`}
                   />
+
                   {item.name}
                 </Link>
               );
             })}
 
-            <div className="pt-4 mt-4 border-t border-slate-800">
+            <div className="mt-6 border-t border-slate-800 pt-5">
               <Link
                 href="/settings"
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   pathname.startsWith("/settings")
                     ? "bg-slate-800 text-white"
-                    : "hover:bg-slate-800 hover:text-white"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
                 }`}
               >
-                <Settings className="h-5 w-5 text-slate-400" />
+                <Settings className="h-4.5 w-4.5 text-slate-500" />
                 Settings
               </Link>
             </div>
           </nav>
 
-          {/* Mobile Footer / User Profile */}
-          <div className="p-4 border-t border-slate-800">
-            <div className="flex items-center gap-3 overflow-hidden mb-4 px-2">
-              <div className="flex flex-col items-start truncate">
-                <span className="text-sm font-medium text-white truncate w-48 text-left">
+          {/* Mobile account section */}
+          <div className="border-t border-slate-800 p-4">
+            <div className="mb-4 flex items-center gap-3 px-2">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold text-white">
+                {user.name
+                  .split(" ")
+                  .map((part) => part[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase()}
+              </div>
+
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-white">
+                  {user.name}
+                </p>
+
+                <p className="truncate text-xs text-slate-500">
                   {organization.name}
-                </span>
-                <span className="text-xs text-slate-400 truncate w-48 text-left">
-                  {user.name} • {role.replace("_", " ")}
-                </span>
+                </p>
               </div>
             </div>
+
             <button
               onClick={handleLogout}
-              className="flex w-full items-center gap-3 px-3 py-2 text-sm font-medium text-red-400 rounded-md hover:bg-slate-800 hover:text-red-300 transition-colors"
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-red-400"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-4.5 w-4.5" />
               Log out
             </button>
           </div>
         </SheetContent>
       </Sheet>
 
-      {/* Desktop Header Content */}
-      <div className="flex flex-1 items-center justify-between gap-x-4 lg:gap-x-6 ml-4 md:ml-0">
-        <div className="flex items-center">
-          <h1 className="text-sm md:text-lg font-semibold text-slate-900">
-            Welcome back, {firstName}
-          </h1>
+      {/* ------------------------------------------------------------------ */}
+      {/* Main header                                                        */}
+      {/* ------------------------------------------------------------------ */}
+
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Page context */}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h1 className="truncate text-[15px] font-semibold tracking-tight text-slate-900 sm:text-base">
+              {pageContext.title}
+            </h1>
+          </div>
+
+          <p className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block">
+            {pageContext.description}
+          </p>
         </div>
 
-        <div className="flex items-center gap-x-4 lg:gap-x-6">
-          <Button className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
-            <Link href="/events/new">Create Event</Link>
-          </Button>
+        {/* Right side */}
+        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+          {showCreateRFQ && (
+            <Button size="sm">
+              <Link href="/events/new">
+                <span>Create RFQ</span>
+              </Link>
+            </Button>
+          )}
+
+          {/* Desktop organization / account context */}
+          <div className="hidden items-center gap-3 border-l border-slate-200 pl-4 md:flex lg:pl-5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+              {user.name
+                .split(" ")
+                .map((part) => part[0])
+                .slice(0, 2)
+                .join("")
+                .toUpperCase()}
+            </div>
+
+            <div className="hidden min-w-0 lg:block">
+              <p className="max-w-36 truncate text-xs font-medium text-slate-800">
+                {organization.name}
+              </p>
+
+              <p className="text-[11px] capitalize text-slate-500">
+                {role.replace(/_/g, " ").toLowerCase()}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </header>

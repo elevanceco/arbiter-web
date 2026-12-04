@@ -1,7 +1,7 @@
 UI:
     ☐ How it works section bisa kasih animasi live demo aslinya nanti
     ☐ add loading screen global
-    ☐ ubah color pallete baru. @started(26-11-11 19:18)
+    ✔ ubah color pallete baru. @started(26-11-11 19:18) @done(26-12-03 19:52) @lasted(3w1d34m58s)
 
 Auth:
     ✔ replace auth state di navbar @done(26-10-11 15:29)
@@ -11,7 +11,7 @@ Auth:
     ✔ reset password @started(26-10-11 17:05) @done(26-10-11 17:06) @lasted(1m7s)
 
 Landing Page:
-    ☐ remove semua yang berbau "Reverse Auction"
+    ✔ remove semua yang berbau "Reverse Auction" @done(26-12-03 19:53)
 
 Onboarding:
 ✔ workspace url buatannya ada error Lowercase letters, numbers, and hyphens only @done(26-10-11 17:04)
@@ -23,6 +23,7 @@ Dashboard:
     ✔ active events di dashboard belum membaca Suppliers @done(26-11-13 06:38)
     ✔ active events typenya kenapa REVERSE AUCTION ya? @done(26-11-13 06:38)
     ☐ live data change (websocket) jika supplier ada yang accept invitationnya (di dashboard ada toast message juga yang muncul LIVE jika ada supplier yang accept)
+    ✔ site header aneh, coba ganti deh @started(26-12-03 19:46) @done(26-12-03 19:51) @lasted(5m12s)
 
 Suppliers:
     ✔ supplier save action @done(26-10-27 18:37)
@@ -61,6 +62,7 @@ Event:
     ✔ jika end date udah lewat, ada badge kasih unjuk kalo end date udah lewat, quotation ditutup @started(26-11-24 19:43) @done(26-11-24 20:42) @lasted(59m31s)
     ✔ extend due date function @started(26-11-25 06:37) @done(26-11-26 06:49) @lasted(1d12m31s)
     ✔ supplier udah berhasil submit quotation, tapi belom muncul di QuotationsTab (coba cek berhasil kesubmit atau engga quotationnya) @started(26-11-26 18:33) @done(26-11-26 18:52) @lasted(19m1s)
+    ☐ lagi mikirin kalo link suppliernya udah expired sih, apakah harus renego atau ada tombol buat resend - kalo resend, bagusnya buat field baru untuk simpan "LASTEMAILSENT", nanti jika TODAY udah +7 hari / sesuai berapa hari linknya expired, perbolehin resend invitation link
 
     Quotation Tab:
         ☐ tambahin button untuk Quotation Analysis (bandingin quotation antar supplier - belum kepikiran sih kerennya gimana -> cari tau juga Premium Featuresnya bisa gimana)
@@ -97,6 +99,11 @@ Renegotiate:
     ✔ Build supplier quotation summaries @done(26-11-29 16:59)
     ✔ Add expandable quotation details @done(26-11-29 16:59)
     ✔ Add supplier selection @done(26-11-29 16:59)
-    ☐ Add per-supplier deadline and notes
-    ☐ Build request review section
+    ✔ Add per-supplier deadline and notes @done(26-11-30 18:51)
+    ✔ Add per-item renegotiation quantity and prices @done(26-11-30 18:53)
+    ✔ Build request review section to have the per-item renegotiation quantity and prices @done(26-12-01 06:54)
+    ✔ toggle between Individual & Shared renegotiation data @started(26-12-02 06:52) @done(26-12-03 06:42) @lasted(23h50m42s)
+    ✔ requested quantity optional @started(26-12-03 06:53) @done(26-12-03 06:54) @lasted(1m50s)
+    ☐ Save renegotiation data @started(26-12-03 19:51)
+    ☐ Re-open the round, increment the round number
     ☐ Implement sending and supplier-side renegotiation submissions

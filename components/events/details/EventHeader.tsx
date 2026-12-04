@@ -34,6 +34,10 @@ const statusConfig: Record<
     label: "Closed",
     className: "bg-amber-50 text-amber-700 border-amber-200",
   },
+  ROUND_CLOSED: {
+    label: "Round Closed",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
   AWARDED: {
     label: "Awarded",
     className: "bg-violet-50 text-violet-700 border-violet-200",

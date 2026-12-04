@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
+  ClipboardList,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -19,6 +20,7 @@ import { RenegotiationEventHeader } from "./RenegotiationEventHeader";
 import { RenegotiationSupplierCard } from "./RenegotiationSupplierCard";
 import {
   RenegotiationReview,
+  RenegotiationReviewSharedItem,
   RenegotiationReviewSupplier,
 } from "./RenegotiationReview";
 
@@ -42,6 +44,33 @@ function createInitialSupplierConfig(
   };
 }
 
+export type SharedRenegotiationItemConfig = {
+  itemId: string;
+  requestedQuantity: string;
+  targetUnitPrice: string;
+};
+
+export type SharedRenegotiationConfig = {
+  deadline: string;
+  instructions: string;
+  items: SharedRenegotiationItemConfig[];
+};
+
+type RenegotiationConfigurationMode = "INDIVIDUAL" | "SHARED";
+
+type SharedItemReference = {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  suppliers: {
+    eventSupplierId: string;
+    supplierName: string;
+    originalQuotedQuantity: string;
+    originalUnitPrice: string;
+    currency: string;
+  }[];
+};
+
 export function RenegotiationPageContent({ event }: Props) {
   const [step, setStep] = useState<Step>("SELECT_SUPPLIERS");
 
@@ -59,25 +88,100 @@ export function RenegotiationPageContent({ event }: Props) {
     [event.suppliers, selectedSupplierIds],
   );
 
-  const allRequirementsConfigured = selectedSuppliers.every((supplier) => {
-    const config = supplierConfigs[supplier.eventSupplierId];
+  const sharedItems = useMemo<SharedItemReference[]>(() => {
+    const itemMap = new Map<string, SharedItemReference>();
 
-    if (!config?.deadline) return false;
+    for (const supplier of selectedSuppliers) {
+      for (const line of supplier.latest.lines) {
+        const existing = itemMap.get(line.itemId);
 
-    if (config.items.length !== supplier.latest.lines.length) {
-      return false;
+        const supplierQuote = {
+          eventSupplierId: supplier.eventSupplierId,
+          supplierName: supplier.supplierName,
+          originalQuotedQuantity: line.quotedQuantity,
+          originalUnitPrice: line.unitPrice,
+          currency: supplier.latest.currency,
+        };
+
+        if (existing) {
+          existing.suppliers.push(supplierQuote);
+        } else {
+          itemMap.set(line.itemId, {
+            itemId: line.itemId,
+            itemName: line.itemName,
+            unit: line.unit,
+            suppliers: [supplierQuote],
+          });
+        }
+      }
     }
 
-    return config.items.every((item) => {
-      const quantity = Number(item.requestedQuantity);
+    return Array.from(itemMap.values());
+  }, [selectedSuppliers]);
 
-      return (
-        item.requestedQuantity.trim() !== "" &&
-        Number.isFinite(quantity) &&
-        quantity > 0
-      );
+  useEffect(() => {
+    setSharedConfig((current) => {
+      const existingItemIds = new Set(current.items.map((item) => item.itemId));
+
+      const newItems = sharedItems
+        .filter((item) => !existingItemIds.has(item.itemId))
+        .map((item) => ({
+          itemId: item.itemId,
+          requestedQuantity: item.suppliers[0]?.originalQuotedQuantity ?? "",
+          targetUnitPrice: "",
+        }));
+
+      const validItemIds = new Set(sharedItems.map((item) => item.itemId));
+
+      return {
+        ...current,
+        items: [
+          ...current.items.filter((item) => validItemIds.has(item.itemId)),
+          ...newItems,
+        ],
+      };
     });
+  }, [sharedItems]);
+
+  const [configurationMode, setConfigurationMode] =
+    useState<RenegotiationConfigurationMode>("INDIVIDUAL");
+
+  const [sharedConfig, setSharedConfig] = useState<SharedRenegotiationConfig>({
+    deadline: "",
+    instructions: "",
+    items: [],
   });
+
+  const isValidOptionalQuantity = (value: string) => {
+    // Blank is allowed.
+    if (value.trim() === "") return true;
+
+    const quantity = Number(value);
+
+    // If provided, quantity must be a finite positive number.
+    return Number.isFinite(quantity) && quantity > 0;
+  };
+
+  const allRequirementsConfigured =
+    configurationMode === "INDIVIDUAL"
+      ? selectedSuppliers.every((supplier) => {
+          const config = supplierConfigs[supplier.eventSupplierId];
+
+          if (!config?.deadline) return false;
+
+          if (config.items.length !== supplier.latest.lines.length) {
+            return false;
+          }
+
+          return config.items.every((item) =>
+            isValidOptionalQuantity(item.requestedQuantity),
+          );
+        })
+      : sharedConfig.deadline.trim() !== "" &&
+        sharedConfig.items.length === sharedItems.length &&
+        sharedConfig.items.every((item) =>
+          isValidOptionalQuantity(item.requestedQuantity),
+        );
 
   function toggleSupplier(eventSupplierId: string) {
     const isSelected = selectedSupplierIds.includes(eventSupplierId);
@@ -119,6 +223,19 @@ export function RenegotiationPageContent({ event }: Props) {
     }));
   }
 
+  function updateSharedItem(
+    itemId: string,
+    field: "requestedQuantity" | "targetUnitPrice",
+    value: string,
+  ) {
+    setSharedConfig((current) => ({
+      ...current,
+      items: current.items.map((item) =>
+        item.itemId === itemId ? { ...item, [field]: value } : item,
+      ),
+    }));
+  }
+
   function continueToConfiguration() {
     if (selectedSupplierIds.length === 0) return;
     setStep("CONFIGURE");
@@ -151,6 +268,23 @@ export function RenegotiationPageContent({ event }: Props) {
             currency: supplier.latest.currency,
           };
         }),
+      };
+    },
+  );
+
+  const reviewSharedItems: RenegotiationReviewSharedItem[] = sharedItems.map(
+    (item) => {
+      const config = sharedConfig.items.find(
+        (entry) => entry.itemId === item.itemId,
+      );
+
+      return {
+        itemId: item.itemId,
+        itemName: item.itemName,
+        unit: item.unit,
+        requestedQuantity: config?.requestedQuantity ?? "",
+        targetUnitPrice: config?.targetUnitPrice ?? "",
+        suppliers: item.suppliers,
       };
     },
   );
@@ -277,50 +411,264 @@ export function RenegotiationPageContent({ event }: Props) {
               Configure renegotiation request
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Set a response deadline and optional instructions for each
-              selected supplier.
+              Choose whether to configure the request individually or apply the
+              same requirements to all selected suppliers.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border bg-muted/30 p-4">
+          <div className="rounded-xl border bg-muted/30 p-4 space-y-4">
             <div className="flex items-center gap-2 text-sm">
               <Users className="h-4 w-4 text-muted-foreground" />
               <span className="font-medium">
-                {selectedSuppliers.length} suppliers
+                {selectedSuppliers.length} selected suppliers
               </span>
             </div>
 
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarDays className="h-4 w-4" />
-              Individual response deadlines
-            </div>
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-background p-4">
+              <input
+                type="checkbox"
+                checked={configurationMode === "SHARED"}
+                onChange={(e) =>
+                  setConfigurationMode(
+                    e.target.checked ? "SHARED" : "INDIVIDUAL",
+                  )
+                }
+                className="mt-1 h-4 w-4 accent-primary"
+              />
+
+              <div>
+                <p className="text-sm font-medium">Use shared configuration</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Set the deadline, instructions, quantities and target prices
+                  once for all selected suppliers. Items are shared only where
+                  suppliers have quoted them.
+                </p>
+              </div>
+            </label>
           </div>
 
-          <div className="space-y-4">
-            {selectedSuppliers.map((supplier) => (
-              <RenegotiationSupplierForm
-                key={supplier.eventSupplierId}
-                eventSupplierId={supplier.eventSupplierId}
-                supplierName={supplier.supplierName}
-                value={
-                  supplierConfigs[supplier.eventSupplierId] ??
-                  createInitialSupplierConfig(supplier)
-                }
-                items={supplier.latest.lines.map((line) => ({
-                  itemId: line.itemId,
-                  itemName: line.itemName,
-                  unit: line.unit,
-                  originalRequestedQuantity: line.requestedQuantity,
-                  originalQuotedQuantity: line.quotedQuantity,
-                  originalUnitPrice: line.unitPrice,
-                  currency: supplier.latest.currency,
-                }))}
-                onChange={(value) =>
-                  updateSupplierConfig(supplier.eventSupplierId, value)
-                }
-              />
-            ))}
-          </div>
+          {configurationMode === "INDIVIDUAL" ? (
+            <div className="space-y-4">
+              {selectedSuppliers.map((supplier) => (
+                <RenegotiationSupplierForm
+                  key={supplier.eventSupplierId}
+                  eventSupplierId={supplier.eventSupplierId}
+                  supplierName={supplier.supplierName}
+                  value={
+                    supplierConfigs[supplier.eventSupplierId] ??
+                    createInitialSupplierConfig(supplier)
+                  }
+                  items={supplier.latest.lines.map((line) => ({
+                    itemId: line.itemId,
+                    itemName: line.itemName,
+                    unit: line.unit,
+                    originalRequestedQuantity: line.requestedQuantity,
+                    originalQuotedQuantity: line.quotedQuantity,
+                    originalUnitPrice: line.unitPrice,
+                    currency: supplier.latest.currency,
+                  }))}
+                  onChange={(value) =>
+                    updateSupplierConfig(supplier.eventSupplierId, value)
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-6">
+              <div>
+                <h3 className="font-semibold">All Selected Suppliers</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  These requirements will apply to every selected supplier.
+                  Item-specific requests are only sent to suppliers who quoted
+                  the corresponding item.
+                </p>
+              </div>
+
+              {/* Shared deadline */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="shared-deadline"
+                  className="flex items-center gap-2 text-sm font-medium"
+                >
+                  <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                  Response deadline
+                  <span className="text-destructive">*</span>
+                </label>
+
+                <input
+                  id="shared-deadline"
+                  type="date"
+                  required
+                  value={sharedConfig.deadline}
+                  onChange={(e) =>
+                    setSharedConfig((current) => ({
+                      ...current,
+                      deadline: e.target.value,
+                    }))
+                  }
+                  className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 sm:max-w-xs"
+                />
+
+                <p className="text-xs text-muted-foreground">
+                  One deadline for all selected suppliers.
+                </p>
+              </div>
+
+              {/* Shared item requirements */}
+              <div className="space-y-4">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold">
+                    <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                    Item requirements ({sharedItems.length})
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Configure each unique quoted item once.
+                  </p>
+                </div>
+
+                {sharedItems.map((item) => {
+                  const config = sharedConfig.items.find(
+                    (entry) => entry.itemId === item.itemId,
+                  );
+
+                  if (!config) return null;
+
+                  return (
+                    <div
+                      key={item.itemId}
+                      className="rounded-lg border bg-background p-4"
+                    >
+                      <div className="mb-4">
+                        <h4 className="text-sm font-semibold">
+                          {item.itemName}
+                        </h4>
+
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.suppliers.length} of {selectedSuppliers.length}{" "}
+                          selected suppliers quoted this item
+                        </p>
+
+                        <div className="mt-3 space-y-2">
+                          {item.suppliers.map((supplier) => (
+                            <div
+                              key={supplier.eventSupplierId}
+                              className="rounded-md bg-muted/50 px-3 py-2 text-xs"
+                            >
+                              <p className="font-medium text-foreground">
+                                {supplier.supplierName}
+                              </p>
+                              <p className="mt-1 text-muted-foreground">
+                                Quoted: {supplier.originalQuotedQuantity}{" "}
+                                {item.unit} · Original price:{" "}
+                                {supplier.currency} {supplier.originalUnitPrice}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <label
+                            htmlFor={`shared-quantity-${item.itemId}`}
+                            className="text-sm font-medium"
+                          >
+                            Requested quantity
+                            <span className="ml-1 text-destructive">*</span>
+                          </label>
+
+                          <div className="flex">
+                            <input
+                              id={`shared-quantity-${item.itemId}`}
+                              type="number"
+                              min="0.0001"
+                              step="any"
+                              required
+                              value={config.requestedQuantity}
+                              onChange={(e) =>
+                                updateSharedItem(
+                                  item.itemId,
+                                  "requestedQuantity",
+                                  e.target.value,
+                                )
+                              }
+                              className="min-w-0 flex-1 rounded-l-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                            />
+                            <span className="inline-flex items-center rounded-r-lg border border-l-0 bg-muted px-3 text-sm text-muted-foreground">
+                              {item.unit}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <label
+                            htmlFor={`shared-target-${item.itemId}`}
+                            className="text-sm font-medium"
+                          >
+                            Target unit price
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                              (Optional)
+                            </span>
+                          </label>
+
+                          <input
+                            id={`shared-target-${item.itemId}`}
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={config.targetUnitPrice}
+                            onChange={(e) =>
+                              updateSharedItem(
+                                item.itemId,
+                                "targetUnitPrice",
+                                e.target.value,
+                              )
+                            }
+                            placeholder="No target"
+                            className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {sharedItems.length === 0 && (
+                  <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                    No quoted items are available for the selected suppliers.
+                  </p>
+                )}
+              </div>
+
+              {/* Shared instructions */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="shared-instructions"
+                  className="flex items-center gap-2 text-sm font-medium"
+                >
+                  <ClipboardList className="h-4 w-4 text-muted-foreground" />
+                  Instructions
+                  <span className="text-xs font-normal text-muted-foreground">
+                    (Optional)
+                  </span>
+                </label>
+
+                <textarea
+                  id="shared-instructions"
+                  rows={4}
+                  value={sharedConfig.instructions}
+                  onChange={(e) =>
+                    setSharedConfig((current) => ({
+                      ...current,
+                      instructions: e.target.value,
+                    }))
+                  }
+                  placeholder="Explain what you'd like suppliers to review or revise..."
+                  className="w-full resize-y rounded-lg border bg-background px-3 py-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="sticky bottom-4 z-10 rounded-xl border bg-background/95 p-4 shadow-lg backdrop-blur">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -361,7 +709,14 @@ export function RenegotiationPageContent({ event }: Props) {
 
       {step === "REVIEW" && (
         <RenegotiationReview
+          mode={configurationMode}
           suppliers={reviewSuppliers}
+          shared={{
+            supplierCount: selectedSuppliers.length,
+            deadline: sharedConfig.deadline,
+            instructions: sharedConfig.instructions,
+            items: reviewSharedItems,
+          }}
           onBack={() => setStep("CONFIGURE")}
         />
       )}

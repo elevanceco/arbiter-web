@@ -25,7 +25,7 @@ export function EventsPageHeader({
       </div>
 
       <Button className="gap-2">
-        <Link href="/events/new">Create event</Link>
+        <Link href="/events/new">Create RFQ</Link>
       </Button>
     </div>
   );

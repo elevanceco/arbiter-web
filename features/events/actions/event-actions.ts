@@ -75,7 +75,7 @@ export async function closeRoundAction(eventId: string) {
           status: "OPEN",
         },
         data: {
-          status: "CLOSED",
+          status: "ROUND_CLOSED",
           closedAt: new Date(),
         },
       });

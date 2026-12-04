@@ -19,7 +19,7 @@ export default async function NewEventPage() {
           Events
         </Link>
         <ChevronRight className="h-4 w-4 mx-2 text-slate-400" />
-        <span className="text-slate-900 font-medium">Create Event</span>
+        <span className="text-slate-900 font-medium">Create RFQ</span>
       </div>
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-slate-900">

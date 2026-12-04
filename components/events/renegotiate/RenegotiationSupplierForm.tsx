@@ -149,7 +149,9 @@ export function RenegotiationSupplierForm({
                       className="text-sm font-medium"
                     >
                       Requested quantity
-                      <span className="ml-1 text-destructive">*</span>
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">
+                        (Optional)
+                      </span>
                     </label>
 
                     <div className="flex">
