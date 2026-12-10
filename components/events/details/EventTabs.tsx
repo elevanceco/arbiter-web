@@ -3,8 +3,6 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import type { EventDetails } from "./types";
-
 import { OverviewTab } from "./tabs/OverviewTab";
 import { LotsItemsTab } from "./tabs/LotsItemsTab";
 import { SuppliersTab } from "./tabs/SuppliersTab";
@@ -12,11 +10,12 @@ import { QuotationsTab } from "./tabs/QuotationsTab";
 import { AwardTab } from "./tabs/AwardTab";
 import { getEventQuotations } from "@/features/quotations/getEventQuotations";
 import { getEventQuotationsAction } from "@/features/quotations/getEventQuotationsAction";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 type QuotationsData = Awaited<ReturnType<typeof getEventQuotations>>;
 
 interface EventTabsProps {
-  event: EventDetails;
+  event: EventPageData;
   onUpdateStartDate: (date: Date) => Promise<{
     success: boolean;
     error?: string;

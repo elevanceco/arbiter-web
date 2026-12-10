@@ -4,6 +4,8 @@ import { resolveOrganizationContext } from "@/features/organizations/server/reso
 
 import type { EventDetails } from "@/components/events/details/types";
 import EventPageClient from "./EventPageClient";
+import { eventDetailsQuery } from "@/features/events/queries/event-details-query";
+import { toEventPageData } from "@/features/events/types/event-page-data";
 
 interface EventPageProps {
   params: Promise<{ id: string }>;
@@ -35,23 +37,7 @@ export default async function EventPage({ params }: EventPageProps) {
       id,
       organizationId: context.organization.id,
     },
-    include: {
-      lots: {
-        orderBy: { order: "asc" },
-        include: {
-          items: {
-            orderBy: { order: "asc" },
-          },
-        },
-      },
-      eventSuppliers: {
-        orderBy: { createdAt: "desc" },
-        include: {
-          invitation: true,
-          supplier: true,
-        },
-      },
-    },
+    ...eventDetailsQuery,
   });
 
   // 3. Handle missing event
@@ -60,68 +46,7 @@ export default async function EventPage({ params }: EventPageProps) {
   }
 
   // 4. Convert Prisma data into serializable UI data
-  const eventData: EventDetails = {
-    id: event.id,
-    title: event.title,
-    description: event.description,
-    referenceCode: event.referenceCode,
-    status: event.status,
-    currency: event.currency,
-    timezone: event.timezone,
-    startsAt: event.startsAt,
-    endsAt: event.endsAt,
-    createdAt: event.createdAt,
-    updatedAt: event.updatedAt,
-
-    lots: event.lots.map((lot) => ({
-      id: lot.id,
-      name: lot.name,
-      description: lot.description,
-      order: lot.order,
-
-      items: lot.items.map((item) => ({
-        id: item.id,
-        name: item.name,
-        description: item.description,
-        quantity: item.quantity.toString(),
-        unit: item.unit,
-        specification: item.specification,
-        referencePrice: item.referencePrice?.toString() ?? null,
-        order: item.order,
-      })),
-    })),
-
-    eventSuppliers: event.eventSuppliers.map((eventSupplier) => ({
-      id: eventSupplier.id,
-      supplierId: eventSupplier.supplierId,
-      status: eventSupplier.status,
-      createdAt: eventSupplier.createdAt,
-
-      invitation: eventSupplier.invitation
-        ? {
-            id: eventSupplier.invitation.id,
-            companyName: eventSupplier.invitation.companyName,
-            contactName: eventSupplier.invitation.contactName,
-            email: eventSupplier.invitation.email,
-            status: eventSupplier.invitation.status,
-            expiresAt: eventSupplier.invitation.expiresAt,
-            revokedAt: eventSupplier.invitation.revokedAt,
-            firstAccessedAt: eventSupplier.invitation.firstAccessedAt,
-            lastAccessedAt: eventSupplier.invitation.lastAccessedAt,
-          }
-        : null,
-
-      supplier: eventSupplier.supplier
-        ? {
-            id: eventSupplier.supplier.id,
-            name: eventSupplier.supplier.legalName,
-            email: eventSupplier.supplier.contactEmail,
-            phone: eventSupplier.supplier.contactPhone,
-            contactName: eventSupplier.supplier.contactName,
-          }
-        : null,
-    })),
-  };
+  const eventData = toEventPageData(event);
 
   return <EventPageClient event={eventData} />;
 }

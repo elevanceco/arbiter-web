@@ -2,16 +2,16 @@
 
 import { useRouter } from "next/navigation";
 
-import type { EventDetails } from "@/components/events/details/types";
 import { EventHeader } from "@/components/events/details/EventHeader";
 import { EventOverview } from "@/components/events/details/EventOverview";
 import { EventTabs } from "@/components/events/details/EventTabs";
 
 import { updateEventStartDate } from "@/features/events/server/update-event-start-date";
 import { updateEventEndDate } from "@/features/events/server/update-event-end-date";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface EventPageClientProps {
-  event: EventDetails;
+  event: EventPageData;
 }
 
 export default function EventPageClient({ event }: EventPageClientProps) {

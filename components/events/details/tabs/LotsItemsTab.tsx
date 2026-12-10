@@ -2,10 +2,10 @@ import { Layers3, Package } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { EventDetails } from "../types";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface LotsItemsTabProps {
-  event: EventDetails;
+  event: EventPageData;
 }
 
 export function LotsItemsTab({ event }: LotsItemsTabProps) {

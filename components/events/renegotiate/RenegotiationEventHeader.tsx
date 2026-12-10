@@ -1,6 +1,7 @@
 import { CalendarClock, FileText } from "lucide-react";
 
 import type { RenegotiationEventData } from "@/features/renegotiate/server/getRenegotiationEvent";
+import { EventStatusBadge } from "../EventStatusBadge";
 
 type Props = {
   event: RenegotiationEventData;
@@ -12,9 +13,7 @@ export function RenegotiationEventHeader({ event }: Props) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className="rounded-full border border-muted-foreground/30 bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              CLOSED
-            </span>
+            <EventStatusBadge status={event.status} />
             <span className="text-xs text-muted-foreground">Renegotiation</span>
           </div>
 

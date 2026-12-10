@@ -23,6 +23,7 @@ import {
   RenegotiationReviewSharedItem,
   RenegotiationReviewSupplier,
 } from "./RenegotiationReview";
+import { createRenegotiationRequests } from "@/features/renegotiate/server/createRenegotiationRequests";
 
 type Props = {
   event: RenegotiationEventData;
@@ -38,7 +39,7 @@ function createInitialSupplierConfig(
     instructions: "",
     items: supplier.latest.lines.map((line) => ({
       itemId: line.itemId,
-      requestedQuantity: line.quotedQuantity,
+      requestedQuantity: line.requestedQuantity,
       targetUnitPrice: "",
     })),
   };
@@ -65,6 +66,7 @@ type SharedItemReference = {
   suppliers: {
     eventSupplierId: string;
     supplierName: string;
+    originalRequestedQuantity: string;
     originalQuotedQuantity: string;
     originalUnitPrice: string;
     currency: string;
@@ -98,6 +100,7 @@ export function RenegotiationPageContent({ event }: Props) {
         const supplierQuote = {
           eventSupplierId: supplier.eventSupplierId,
           supplierName: supplier.supplierName,
+          originalRequestedQuantity: line.requestedQuantity,
           originalQuotedQuantity: line.quotedQuantity,
           originalUnitPrice: line.unitPrice,
           currency: supplier.latest.currency,
@@ -127,7 +130,7 @@ export function RenegotiationPageContent({ event }: Props) {
         .filter((item) => !existingItemIds.has(item.itemId))
         .map((item) => ({
           itemId: item.itemId,
-          requestedQuantity: item.suppliers[0]?.originalQuotedQuantity ?? "",
+          requestedQuantity: item.suppliers[0]?.originalRequestedQuantity ?? "",
           targetUnitPrice: "",
         }));
 
@@ -162,6 +165,13 @@ export function RenegotiationPageContent({ event }: Props) {
     return Number.isFinite(quantity) && quantity > 0;
   };
 
+  const isValidOptionalPrice = (value: string) => {
+    if (value.trim() === "") return true;
+
+    const price = Number(value);
+    return Number.isFinite(price) && price > 0;
+  };
+
   const allRequirementsConfigured =
     configurationMode === "INDIVIDUAL"
       ? selectedSuppliers.every((supplier) => {
@@ -173,14 +183,18 @@ export function RenegotiationPageContent({ event }: Props) {
             return false;
           }
 
-          return config.items.every((item) =>
-            isValidOptionalQuantity(item.requestedQuantity),
+          return config.items.every(
+            (item) =>
+              isValidOptionalQuantity(item.requestedQuantity) &&
+              isValidOptionalPrice(item.targetUnitPrice),
           );
         })
       : sharedConfig.deadline.trim() !== "" &&
         sharedConfig.items.length === sharedItems.length &&
-        sharedConfig.items.every((item) =>
-          isValidOptionalQuantity(item.requestedQuantity),
+        sharedConfig.items.every(
+          (item) =>
+            isValidOptionalQuantity(item.requestedQuantity) &&
+            isValidOptionalPrice(item.targetUnitPrice),
         );
 
   function toggleSupplier(eventSupplierId: string) {
@@ -288,6 +302,97 @@ export function RenegotiationPageContent({ event }: Props) {
       };
     },
   );
+
+  function optionalNumber(value: string): string | null {
+    return value.trim() === "" ? null : value.trim();
+  }
+
+  function buildSubmissionPayload() {
+    return {
+      eventId: event.id,
+      suppliers: selectedSuppliers.map((supplier) => {
+        if (configurationMode === "INDIVIDUAL") {
+          const config = supplierConfigs[supplier.eventSupplierId];
+
+          return {
+            eventSupplierId: supplier.eventSupplierId,
+            deadline: config.deadline,
+            instructions: config.instructions.trim() || null,
+            items: supplier.latest.lines.map((line) => {
+              const itemConfig = config.items.find(
+                (item) => item.itemId === line.itemId,
+              );
+
+              return {
+                itemId: line.itemId,
+                requestedQuantity: optionalNumber(
+                  itemConfig?.requestedQuantity ?? "",
+                ),
+                targetUnitPrice: optionalNumber(
+                  itemConfig?.targetUnitPrice ?? "",
+                ),
+              };
+            }),
+          };
+        }
+
+        // Shared configuration still creates a separate request
+        // containing only the items this supplier actually quoted.
+        return {
+          eventSupplierId: supplier.eventSupplierId,
+          deadline: sharedConfig.deadline,
+          instructions: sharedConfig.instructions.trim() || null,
+          items: supplier.latest.lines.map((line) => {
+            const itemConfig = sharedConfig.items.find(
+              (item) => item.itemId === line.itemId,
+            );
+
+            return {
+              itemId: line.itemId,
+              requestedQuantity: optionalNumber(
+                itemConfig?.requestedQuantity ?? "",
+              ),
+              targetUnitPrice: optionalNumber(
+                itemConfig?.targetUnitPrice ?? "",
+              ),
+            };
+          }),
+        };
+      }),
+    };
+  }
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  async function handleSubmit() {
+    if (isSubmitting || !allRequirementsConfigured) return;
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const result = await createRenegotiationRequests(
+        buildSubmissionPayload(),
+      );
+
+      if (!result.success) {
+        setSubmitError(
+          result.error || "An unknown error occurred. Please try again.",
+        );
+        return;
+      }
+
+      // We'll add the post-submission success/navigation behavior
+      // once the server action's final return shape is established.
+    } catch {
+      setSubmitError(
+        "Something went wrong while sending the requests. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -574,7 +679,9 @@ export function RenegotiationPageContent({ event }: Props) {
                             className="text-sm font-medium"
                           >
                             Requested quantity
-                            <span className="ml-1 text-destructive">*</span>
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                              (Optional)
+                            </span>
                           </label>
 
                           <div className="flex">
@@ -583,7 +690,6 @@ export function RenegotiationPageContent({ event }: Props) {
                               type="number"
                               min="0.0001"
                               step="any"
-                              required
                               value={config.requestedQuantity}
                               onChange={(e) =>
                                 updateSharedItem(
@@ -683,13 +789,21 @@ export function RenegotiationPageContent({ event }: Props) {
 
               <div className="flex flex-col gap-2 sm:items-end">
                 <p className="text-xs text-muted-foreground">
-                  {
-                    selectedSuppliers.filter(
-                      (supplier) =>
-                        supplierConfigs[supplier.eventSupplierId]?.deadline,
-                    ).length
-                  }{" "}
-                  of {selectedSuppliers.length} deadlines configured
+                  {configurationMode === "INDIVIDUAL" ? (
+                    <>
+                      {
+                        selectedSuppliers.filter(
+                          (supplier) =>
+                            supplierConfigs[supplier.eventSupplierId]?.deadline,
+                        ).length
+                      }{" "}
+                      of {selectedSuppliers.length} deadlines configured
+                    </>
+                  ) : sharedConfig.deadline ? (
+                    "Deadline Configured"
+                  ) : (
+                    "No Deadline Configured"
+                  )}
                 </p>
 
                 <button
@@ -718,6 +832,9 @@ export function RenegotiationPageContent({ event }: Props) {
             items: reviewSharedItems,
           }}
           onBack={() => setStep("CONFIGURE")}
+          onSubmit={handleSubmit}
+          isSubmitting={isSubmitting}
+          submitError={submitError}
         />
       )}
     </div>

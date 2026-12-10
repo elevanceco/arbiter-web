@@ -5,7 +5,7 @@ import type { EventDetails } from "../../types";
 import { EditableScheduleDate } from "./EditableScheduleDate";
 
 interface ScheduleCardProps {
-  event: EventDetails;
+  event: EventPageData;
   onUpdateStartDate: (date: Date) => Promise<{
     success: boolean;
     error?: string;

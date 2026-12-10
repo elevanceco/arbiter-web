@@ -1,23 +1,18 @@
-import { Building2, Mail, UserRound } from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
+import { Building2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { EventDetails } from "../types";
+import InvitedSupplierCard from "./supplier-tab/InvitedSupplierCard";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { toast } from "sonner";
+import {
+  extendSupplierInvitationExpiry,
+  revokeSupplierInvitation,
+  sendNewSupplierInvitationLink,
+} from "@/features/events/server/manage-supplier-invitation";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface SuppliersTabProps {
-  event: EventDetails;
-}
-
-const supplierStatusStyles: Record<string, string> = {
-  SELECTED: "bg-slate-100 text-slate-700 border-slate-200",
-  INVITED: "bg-blue-50 text-blue-700 border-blue-200",
-  ACCEPTED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  DECLINED: "bg-amber-50 text-amber-700 border-amber-200",
-  REVOKED: "bg-red-50 text-red-700 border-red-200",
-};
-
-function formatStatus(status: string) {
-  return status.charAt(0) + status.slice(1).toLowerCase();
+  event: EventPageData;
 }
 
 export function SuppliersTab({ event }: SuppliersTabProps) {
@@ -44,8 +39,32 @@ export function SuppliersTab({ event }: SuppliersTabProps) {
   ).length;
 
   const invitedCount = suppliers.filter(
-    (supplier) => supplier.status === "INVITED",
+    (supplier) => supplier.invitation !== null,
   ).length;
+
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  function runInvitationAction(
+    action: () => Promise<{ success: boolean; error?: string }>,
+    successMessage: string,
+  ) {
+    startTransition(async () => {
+      try {
+        const result = await action();
+
+        if (!result.success) {
+          toast.error(result.error ?? "The action could not be completed.");
+          return;
+        }
+
+        toast.success(successMessage);
+        router.refresh();
+      } catch {
+        toast.error("Something went wrong. Please try again.");
+      }
+    });
+  }
 
   return (
     <div className="space-y-5">
@@ -59,7 +78,7 @@ export function SuppliersTab({ event }: SuppliersTabProps) {
 
         <Card>
           <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Invitations sent</p>
+            <p className="text-sm text-muted-foreground">Invitations created</p>
             <p className="mt-2 text-2xl font-semibold">{invitedCount}</p>
           </CardContent>
         </Card>
@@ -78,74 +97,41 @@ export function SuppliersTab({ event }: SuppliersTabProps) {
         <CardHeader>
           <CardTitle className="text-base">Invited suppliers</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Supplier participation and invitation status.
+            Manage supplier participation and invitation access.
           </p>
         </CardHeader>
 
         <CardContent>
           <div className="space-y-3">
-            {suppliers.map((eventSupplier) => {
-              const invitation = eventSupplier.invitation;
-              const supplier = eventSupplier.supplier;
-
-              const email = invitation?.email || supplier?.email;
-
-              return (
-                <div
-                  key={eventSupplier.id}
-                  className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                      <Building2 className="h-5 w-5 text-muted-foreground" />
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {supplier?.name}
-                      </p>
-
-                      {supplier?.contactName && (
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <UserRound className="h-3 w-3" />
-                          {supplier.contactName}
-                        </p>
-                      )}
-
-                      {email && (
-                        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Mail className="h-3 w-3" />
-                          {email}
-                        </p>
-                      )}
-
-                      {!supplier && invitation && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          External supplier
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <Badge
-                      variant="outline"
-                      className={
-                        supplierStatusStyles[eventSupplier.status] || ""
-                      }
-                    >
-                      {formatStatus(eventSupplier.status)}
-                    </Badge>
-
-                    {invitation?.firstAccessedAt && (
-                      <span className="text-xs text-muted-foreground">
-                        Link accessed
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {suppliers.map((eventSupplier) => (
+              <InvitedSupplierCard
+                key={eventSupplier.id}
+                eventSupplier={eventSupplier}
+                isPending={isPending}
+                onSendNewLink={() =>
+                  runInvitationAction(
+                    () => sendNewSupplierInvitationLink(eventSupplier.id),
+                    "A replacement invitation link has been sent.",
+                  )
+                }
+                onExtendExpiry={(expiresAt) =>
+                  runInvitationAction(
+                    () =>
+                      extendSupplierInvitationExpiry(
+                        eventSupplier.id,
+                        expiresAt,
+                      ),
+                    "Invitation expiry has been extended.",
+                  )
+                }
+                onRevoke={() =>
+                  runInvitationAction(
+                    () => revokeSupplierInvitation(eventSupplier.id),
+                    "Supplier invitation has been revoked.",
+                  )
+                }
+              />
+            ))}
           </div>
         </CardContent>
       </Card>

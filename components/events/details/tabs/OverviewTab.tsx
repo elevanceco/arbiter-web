@@ -1,11 +1,11 @@
-import type { EventDetails } from "../types";
 import ScheduleCard from "./overview-tab/ScheduleCard";
 import EventDescriptionCard from "./overview-tab/EventDescriptionCard";
 import EventScopeCard from "./overview-tab/EventScopeCard";
 import EventDetailsCard from "./overview-tab/EventDetailsCard";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface OverviewTabProps {
-  event: EventDetails;
+  event: EventPageData;
   onUpdateStartDate: (date: Date) => Promise<{
     success: boolean;
     error?: string;

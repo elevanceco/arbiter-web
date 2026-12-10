@@ -16,7 +16,7 @@ export async function getRenegotiationEvent(eventId: string) {
     where: {
       id: eventId,
       organizationId: context.organization.id,
-      status: "CLOSED",
+      status: "ROUND_CLOSED",
     },
     select: {
       id: true,

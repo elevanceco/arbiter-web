@@ -1,10 +1,10 @@
 import { Award, ClipboardCheck } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
-import type { EventDetails } from "../types";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface AwardTabProps {
-  event: EventDetails;
+  event: EventPageData;
 }
 
 export function AwardTab({ event }: AwardTabProps) {

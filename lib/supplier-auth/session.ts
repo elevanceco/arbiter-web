@@ -34,6 +34,19 @@ export type SupplierSessionResult = NonNullable<
   Awaited<ReturnType<typeof getSupplierSession>>
 >;
 
+export type SupplierSessionErrorCode =
+  | "INVITATION_NOT_VALID"
+  | "EVENT_SUPPLIER_MISMATCH"
+  | "EVENT_NOT_AVAILABLE"
+  | "SESSION_EXPIRED";
+
+export class SupplierSessionError extends Error {
+  constructor(public readonly code: SupplierSessionErrorCode) {
+    super(code);
+    this.name = "SupplierSessionError";
+  }
+}
+
 // --------------------------------------------------
 // Token utilities
 // --------------------------------------------------
@@ -63,7 +76,10 @@ export async function createSupplierSession(
     invitation.expiresAt <= now ||
     !invitation.supplierId
   ) {
-    throw new Error("INVITATION_NOT_VALID");
+    console.error(
+      `Invalid invitation for session creation: ${JSON.stringify(invitation)}`,
+    );
+    throw new SupplierSessionError("INVITATION_NOT_VALID");
   }
 
   // Verify that the EventSupplier belongs to the same event
@@ -85,7 +101,7 @@ export async function createSupplierSession(
     eventSupplier.status === "REVOKED" ||
     eventSupplier.status === "DECLINED"
   ) {
-    throw new Error("EVENT_SUPPLIER_MISMATCH");
+    throw new SupplierSessionError("EVENT_SUPPLIER_MISMATCH");
   }
 
   // Verify that the event exists and is not cancelled.
@@ -102,7 +118,7 @@ export async function createSupplierSession(
   });
 
   if (!event) {
-    throw new Error("EVENT_NOT_AVAILABLE");
+    throw new SupplierSessionError("EVENT_NOT_AVAILABLE");
   }
 
   const rawToken = generateSessionToken();
@@ -149,7 +165,7 @@ export async function setSupplierSessionCookie(
   );
 
   if (remainingSeconds <= 0) {
-    throw new Error("SESSION_EXPIRED");
+    throw new SupplierSessionError("SESSION_EXPIRED");
   }
 
   cookieStore.set({
@@ -196,6 +212,7 @@ export async function getSupplierSession(eventId: string) {
   if (!rawToken) return null;
 
   const sessionHash = hashSessionToken(rawToken);
+  console.log("session hash: " + sessionHash);
 
   const now = new Date();
 

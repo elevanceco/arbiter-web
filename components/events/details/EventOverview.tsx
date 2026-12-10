@@ -1,9 +1,9 @@
 import { Building2, CalendarClock, Layers3, Package } from "lucide-react";
 
-import type { EventDetails } from "./types";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface EventOverviewProps {
-  event: EventDetails;
+  event: EventPageData;
 }
 
 function OverviewCard({

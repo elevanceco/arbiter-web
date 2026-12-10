@@ -1,4 +1,7 @@
-import { SourcingEventStatus } from "@/lib/generated/prisma/enums";
+import {
+  EventSupplierStatus,
+  SourcingEventStatus,
+} from "@/lib/generated/prisma/enums";
 
 export type EventDetails = {
   id: string;
@@ -33,7 +36,7 @@ export type EventDetails = {
   eventSuppliers: {
     id: string;
     supplierId: string;
-    status: "SELECTED" | "INVITED" | "ACCEPTED" | "DECLINED" | "REVOKED";
+    status: EventSupplierStatus;
     createdAt: Date;
     supplier: {
       id: string;
@@ -52,6 +55,7 @@ export type EventDetails = {
       revokedAt: Date | null;
       firstAccessedAt: Date | null;
       lastAccessedAt: Date | null;
+      lastEmailSentAt: Date | null;
     } | null;
   }[];
 };

@@ -24,6 +24,7 @@ Dashboard:
     ✔ active events typenya kenapa REVERSE AUCTION ya? @done(26-11-13 06:38)
     ☐ live data change (websocket) jika supplier ada yang accept invitationnya (di dashboard ada toast message juga yang muncul LIVE jika ada supplier yang accept)
     ✔ site header aneh, coba ganti deh @started(26-12-03 19:46) @done(26-12-03 19:51) @lasted(5m12s)
+    ☐ pada bagian events, jika udah pernah create event sebelumnya, CTAnya jangan "Create your first event".
 
 Suppliers:
     ✔ supplier save action @done(26-10-27 18:37)
@@ -62,10 +63,15 @@ Event:
     ✔ jika end date udah lewat, ada badge kasih unjuk kalo end date udah lewat, quotation ditutup @started(26-11-24 19:43) @done(26-11-24 20:42) @lasted(59m31s)
     ✔ extend due date function @started(26-11-25 06:37) @done(26-11-26 06:49) @lasted(1d12m31s)
     ✔ supplier udah berhasil submit quotation, tapi belom muncul di QuotationsTab (coba cek berhasil kesubmit atau engga quotationnya) @started(26-11-26 18:33) @done(26-11-26 18:52) @lasted(19m1s)
-    ☐ lagi mikirin kalo link suppliernya udah expired sih, apakah harus renego atau ada tombol buat resend - kalo resend, bagusnya buat field baru untuk simpan "LASTEMAILSENT", nanti jika TODAY udah +7 hari / sesuai berapa hari linknya expired, perbolehin resend invitation link
+    
+    Extend Expiry Date:
+        ✔ bikin action untuk extend expiry date @done(26-12-09 07:46)
+        ✔ coba cek ke SupplierEventSession, ini belum update sehingga supplier masih dianggep engga valid aksesnya @started(26-12-09 07:46) @done(26-12-09 07:50) @lasted(4m31s)
+        ☐ BERHUBUNGAN DENGAN SUPPLIER VIEW - setelah diextend, ngebuat session baru, tetapi jangan anggap supplier tidak pernah submit sebelumnya, karena sekarnag pagenya masih "You are invited to submit a quotation"
 
     Quotation Tab:
         ☐ tambahin button untuk Quotation Analysis (bandingin quotation antar supplier - belum kepikiran sih kerennya gimana -> cari tau juga Premium Featuresnya bisa gimana)
+        ☐ @critical Export to excel / CSV (buat supplier, item, quantity, price, total price) - bisa pake library xlsx
 
 Supplier Submit:
     ✔ testing supplier invitation yang dikirim dari email @done(26-11-18 06:38)
@@ -74,6 +80,8 @@ Supplier Submit:
     ✔ saat accept RFQ - page masih 404 nanti kita buat. @started(26-11-18 07:48) @done(26-11-18 07:55) @lasted(7m40s)
     ✔ saat accept RFQ - dashboard buyer pada detail event, "Accepted Invitations" engga bertambah. @started(26-11-18 07:55) @done(26-11-19 06:38) @lasted(22h43m5s)
     ✔ personalize tampilan, passing company name & contact namenya @started(26-11-27 06:43) @done(26-11-27 06:46) @lasted(3m35s)
+    ✔ jika round udah lebih dari round 1, kasih infonya itu buat renegotiation, bukan kaya diinvite ulang. @started(26-12-10 14:00) @done(26-12-10 18:39) @lasted(4h39m53s)
+    ✔ jika renegotiation, kasih info target price dan target requested quantity serta renego notesnya @started(26-12-10 14:03) @done(26-12-10 18:39) @lasted(4h36m54s)
 
     Quotation:
         ✔ tambahin model di schema.prisma untuk quotation @started(26-11-24 17:05) @done(26-11-24 19:23) @lasted(2h18m12s)
@@ -104,6 +112,22 @@ Renegotiate:
     ✔ Build request review section to have the per-item renegotiation quantity and prices @done(26-12-01 06:54)
     ✔ toggle between Individual & Shared renegotiation data @started(26-12-02 06:52) @done(26-12-03 06:42) @lasted(23h50m42s)
     ✔ requested quantity optional @started(26-12-03 06:53) @done(26-12-03 06:54) @lasted(1m50s)
-    ☐ Save renegotiation data @started(26-12-03 19:51)
-    ☐ Re-open the round, increment the round number
-    ☐ Implement sending and supplier-side renegotiation submissions
+    ✔ Save renegotiation data @started(26-12-03 19:51) @done(26-12-09 07:42) @lasted(5d11h51m54s)
+    ✔ Error saat save renegoatition data: Something went wrong while creating the renegotiation requests. Please try again. @started(26-12-09 07:58) @done(26-12-10 06:35) @lasted(22h37m51s)
+    ✔ Re-open the round, increment the round number @started(26-12-10 06:35) @done(26-12-10 13:56) @lasted(7h21m20s)
+    ✔ jika shared configuration, tanda deadlines configurednya engga shared @done(26-12-10 13:56)
+    ✔ dari sisi supplier, jika renegotiation, update form submissionnya biar ada requested quantity dan requested price. @started(26-12-11 06:27) @done(26-12-11 06:42) @lasted(15m19s)
+
+Close Bidding:
+    ☐ buat function utama untuk close-bidding, yang nanti dipanggil dari button close bidding di event detail page.
+    ☐ pastikan jika sudah closed, supplier engga bisa submit quotation lagi. (tapi masih bisa lihat quotationnya)
+    ☐ munculin tombol "Award Supplier" di event detail page, yang nanti dipanggil dari buyer untuk memilih supplier pemenangnya.
+
+Award Supplier:
+    ☐ buat frontend untuk award supplier, pastiin di UI ini ada buat Quotation Comparison, biar buyer bisa bandingin quotation dari supplier yang lain sebelum memutuskan pemenangnya (tapi Quotation Comparison kira2 dibuat di tombol action berbeda atau dibarengin aja ya?).
+    ☐ buat function utama untuk award supplier.
+    ☐ pastikan jika sudah awarded, supplier engga bisa submit quotation lagi. (tapi masih bisa lihat quotationnya)
+    ☐ send email Winner & Loser ke suppliernya.
+    
+Important:
+    ☐ @critical kulik lagi cara kerja aksesnya, gimana biar bisa extend expiry date dan juga refresh token & cookies dari sisi suppliernya?

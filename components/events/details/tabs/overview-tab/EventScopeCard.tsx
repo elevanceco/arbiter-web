@@ -1,8 +1,8 @@
-import { EventDetails } from "../../types";
+import { EventPageData } from "@/features/events/types/event-page-data";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface EventScopeCardProps {
-  event: EventDetails;
+  event: EventPageData;
 }
 
 export default function EventScopeCard({ event }: EventScopeCardProps) {

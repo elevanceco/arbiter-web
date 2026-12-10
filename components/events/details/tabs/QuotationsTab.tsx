@@ -3,14 +3,14 @@ import { FileText, LockKeyhole, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-import type { EventDetails } from "../types";
+import { EventPageData } from "@/features/events/types/event-page-data";
 import { getEventQuotations } from "@/features/quotations/getEventQuotations";
 import QuotationSummaryCard from "./QuotationSummaryCard";
 
 type QuotationsData = Awaited<ReturnType<typeof getEventQuotations>>;
 
 interface QuotationsTabProps {
-  event: EventDetails;
+  event: EventPageData;
   quotations: QuotationsData;
   loading: boolean;
   error: string | null;

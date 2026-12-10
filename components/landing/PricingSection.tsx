@@ -21,7 +21,7 @@ export default function PricingSection() {
             </p>
             <div className="text-4xl font-bold mb-8">$0</div>
             <ul className="space-y-4 mb-8 text-sm text-slate-300 flex-1">
-              <li>✓ 1 Active sourcing event</li>
+              <li>✓ 1x Free sourcing event</li>
               <li>✓ Unlimited suppliers</li>
               <li>✓ Standard RFQ capabilities</li>
             </ul>

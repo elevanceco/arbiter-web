@@ -160,7 +160,6 @@ export function RenegotiationSupplierForm({
                         type="number"
                         min="0.0001"
                         step="any"
-                        required
                         value={config.requestedQuantity}
                         onChange={(event) =>
                           updateItem(

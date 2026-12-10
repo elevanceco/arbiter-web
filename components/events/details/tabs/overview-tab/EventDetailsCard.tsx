@@ -1,9 +1,9 @@
 import { Badge } from "@/components/ui/badge";
-import { EventDetails } from "../../types";
+import { EventPageData } from "@/features/events/types/event-page-data";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface EventeDetailsCardProps {
-  event: EventDetails;
+  event: EventPageData;
 }
 
 export default function EventDetailsCard({ event }: EventeDetailsCardProps) {

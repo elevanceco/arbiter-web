@@ -120,7 +120,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
           throw new Error("INVITATION_NOT_AVAILABLE");
         }
 
-        if (invitation.eventSupplier.status === "SELECTED") {
+        if (
+          invitation.eventSupplier.status === "SELECTED" ||
+          invitation.eventSupplier.status === "INVITED"
+        ) {
           await tx.eventSupplier.update({
             where: {
               id: invitation.eventSupplier.id,

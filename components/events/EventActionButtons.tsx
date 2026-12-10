@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { useTransition } from "react";
-import { Pencil, Play, Square, RefreshCw, Trophy, XCircle } from "lucide-react";
+import {
+  Pencil,
+  Play,
+  Square,
+  RefreshCw,
+  Trophy,
+  XCircle,
+  Lock,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -19,11 +27,11 @@ import {
   closeRoundAction,
   openRoundAction,
 } from "@/features/events/actions/event-actions";
-import { EventDetails } from "./details/types";
 import { toast } from "sonner";
 import { getEventActions } from "@/features/events/event-rules";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
-export function EventActionButtons({ event }: { event: EventDetails }) {
+export function EventActionButtons({ event }: { event: EventPageData }) {
   const [pending, startTransition] = useTransition();
 
   const acceptedSupplierCount = event.eventSuppliers.filter(
@@ -49,24 +57,36 @@ export function EventActionButtons({ event }: { event: EventDetails }) {
     <div className="flex flex-wrap items-center gap-2">
       {a.canEdit && (
         <Button variant="outline">
-          <Link href={`/events/${event.id}/edit`}>
+          <Link href={`/events/${event.id}/edit`} className="flex items-center">
             <Pencil className="mr-2 h-4 w-4" /> Edit event
           </Link>
         </Button>
       )}
 
       {a.showOpenRound && (
-        <Button
-          disabled={!a.canOpenRound || pending}
-          title={
-            !a.canOpenRound
-              ? "At least one supplier must accept the invitation"
-              : undefined
+        <ConfirmAction
+          trigger={
+            <>
+              <Play className="mr-2 h-4 w-4" /> Open round
+            </>
           }
-          onClick={() => run(openRoundAction)}
-        >
-          <Play className="mr-2 h-4 w-4" /> Open round
-        </Button>
+          title="Open this round?"
+          description="Suppliers will be able to submit prices. They can still open their link and will see that prices are under review."
+          confirmLabel="Open round"
+          disabled={pending}
+          onConfirm={() => {
+            startTransition(async () => {
+              const result = await openRoundAction(event.id);
+
+              if (!result.success) {
+                toast.error(result.error);
+                return;
+              }
+
+              toast.success("RFQ round opened successfully");
+            });
+          }}
+        />
       )}
 
       {a.showCloseRound && (
@@ -113,6 +133,17 @@ export function EventActionButtons({ event }: { event: EventDetails }) {
             className="flex items-center"
           >
             <Trophy className="mr-2 h-4 w-4" /> Award supplier
+          </Link>
+        </Button>
+      )}
+
+      {a.showCloseBidding && (
+        <Button>
+          <Link
+            href={`/events/${event.id}/close-bidding`}
+            className="flex items-center"
+          >
+            <Lock className="mr-2 h-4 w-4" /> Close Bidding
           </Link>
         </Button>
       )}

@@ -1,9 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileText } from "lucide-react";
-import { EventDetails } from "../../types";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface EventDescriptionCardProps {
-  event: EventDetails;
+  event: EventPageData;
 }
 
 export default function EventDescriptionCard({

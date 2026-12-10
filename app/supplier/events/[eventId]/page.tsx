@@ -22,6 +22,8 @@ import Link from "next/link";
 import SupplierWorkspaceFooter from "@/components/supplier/SupplierWorkspaceFooter";
 import SupplierWorkspaceHeader from "@/components/supplier/SupplierWorkspaceHeader";
 import SupplierWelcome from "@/components/supplier/SupplierWorkspaceWelcome";
+import { EventStatusBadge } from "@/components/events/EventStatusBadge";
+import { getSupplierRenegotiationContext } from "@/features/supplier/context/renegotiationContext";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -71,10 +73,15 @@ const statusInfo: Record<
     message:
       "This RFQ is open. Review the requested items and prepare your quotation.",
   },
+  ROUND_CLOSED: {
+    label: "Round Closed",
+    message:
+      "This round is closed and quotation submission is no longer available. The buyer is currently reviewing the submitted prices.",
+  },
   CLOSED: {
     label: "Closed",
     message:
-      "This round is closed and quotation submission is no longer available. The buyer is currently reviewing the submitted prices.",
+      "This RFQ is closed and quotation submission is no longer available. The buyer is currently awarding the winner.",
   },
   AWARDED: {
     label: "Awarded",
@@ -112,6 +119,7 @@ export default async function SupplierEventPage({ params }: PageProps) {
     },
     select: {
       id: true,
+      roundNumber: true,
       title: true,
       description: true,
       referenceCode: true,
@@ -160,6 +168,18 @@ export default async function SupplierEventPage({ params }: PageProps) {
     !canSubmitQuotation &&
     (event.status === "CLOSED" || event.status === "AWARDED");
 
+  // Fetch renegotiation requests
+  const {
+    isRenegotiation,
+    hasActiveRenegotiation,
+    isRenegotiationOpen,
+    renegotiationRequest,
+    renegotiationItems,
+  } = await getSupplierRenegotiationContext({
+    eventSupplierId: ctx.eventSupplierId,
+    roundNumber: event.roundNumber,
+  });
+
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
@@ -174,9 +194,7 @@ export default async function SupplierEventPage({ params }: PageProps) {
         {/* RFQ heading */}
         <section className="rounded-xl border bg-background p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-              {info.label}
-            </span>
+            <EventStatusBadge status={event.status} />
 
             {event.referenceCode && (
               <span className="text-xs text-muted-foreground">
@@ -195,9 +213,27 @@ export default async function SupplierEventPage({ params }: PageProps) {
             </p>
           )}
 
-          <div className="mt-6 rounded-lg bg-muted/50 p-4">
-            <p className="text-sm font-medium">{info.message}</p>
-          </div>
+          {isRenegotiation ? (
+            <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
+              <div className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-blue-600" />
+
+                <p className="font-semibold text-blue-900 dark:text-blue-300">
+                  The buyer has requested a renegotiation
+                </p>
+              </div>
+
+              <p className="mt-2 text-sm leading-6 text-blue-800 dark:text-blue-200">
+                The buyer has reviewed your previous quotation and would like
+                you to reconsider some of your commercial terms. Please review
+                the requested changes below and submit your revised quotation.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 rounded-lg bg-muted/50 p-4">
+              <p className="text-sm font-medium">{info.message}</p>
+            </div>
+          )}
 
           {(canSubmitQuotation || canViewQuotation) && (
             <div className="mt-4">
@@ -327,6 +363,97 @@ export default async function SupplierEventPage({ params }: PageProps) {
                               </p>
                             </div>
                           )}
+
+                          {isRenegotiation && (
+                            <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900 dark:bg-blue-950/20">
+                              <div className="mb-3 flex items-center gap-2">
+                                <Package className="h-4 w-4 text-blue-600" />
+
+                                <p className="text-sm font-semibold">
+                                  Buyer's renegotiation request
+                                </p>
+                              </div>
+
+                              {(() => {
+                                const requestItem = renegotiationItems.get(
+                                  item.id,
+                                );
+
+                                if (!requestItem) {
+                                  return (
+                                    <p className="text-sm text-muted-foreground">
+                                      No specific changes have been requested
+                                      for this item.
+                                    </p>
+                                  );
+                                }
+
+                                return (
+                                  <div className="space-y-4">
+                                    <div>
+                                      <p className="text-xs font-medium text-muted-foreground">
+                                        Your previous quotation
+                                      </p>
+
+                                      <div className="mt-2 grid grid-cols-2 gap-3">
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">
+                                            Quantity
+                                          </p>
+                                          <p className="font-medium">
+                                            {requestItem.originalQuotedQuantity.toString()}{" "}
+                                            {requestItem.unit}
+                                          </p>
+                                        </div>
+
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">
+                                            Unit price
+                                          </p>
+                                          <p className="font-medium">
+                                            {requestItem.currency}{" "}
+                                            {requestItem.originalUnitPrice.toString()}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="border-t border-blue-200 pt-3 dark:border-blue-900">
+                                      <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+                                        Buyer's requested terms
+                                      </p>
+
+                                      <div className="mt-2 grid grid-cols-2 gap-3">
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">
+                                            Requested quantity
+                                          </p>
+                                          <p className="font-semibold">
+                                            {requestItem.requestedQuantity !==
+                                            null
+                                              ? `${requestItem.requestedQuantity.toString()} ${requestItem.unit}`
+                                              : "No change requested"}
+                                          </p>
+                                        </div>
+
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">
+                                            Target unit price
+                                          </p>
+                                          <p className="font-semibold">
+                                            {requestItem.targetUnitPrice !==
+                                            null
+                                              ? `${requestItem.currency} ${requestItem.targetUnitPrice.toString()}`
+                                              : "No target specified"}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })()}
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -336,6 +463,42 @@ export default async function SupplierEventPage({ params }: PageProps) {
             </div>
           )}
         </section>
+
+        {isRenegotiation && renegotiationRequest && (
+          <section className="rounded-xl border bg-background p-6 shadow-sm">
+            <div className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-muted-foreground" />
+
+              <h3 className="font-semibold">Renegotiation instructions</h3>
+            </div>
+
+            {renegotiationRequest.instructions ? (
+              <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                {renegotiationRequest.instructions}
+              </p>
+            ) : (
+              <p className="mt-3 text-sm text-muted-foreground">
+                The buyer has not provided additional instructions.
+              </p>
+            )}
+
+            <div className="mt-5 border-t pt-4">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-muted-foreground" />
+
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    Revised quotation deadline
+                  </p>
+
+                  <p className="text-sm font-semibold">
+                    {formatDate(renegotiationRequest.deadline, event.timezone)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Footer */}
         <SupplierWorkspaceFooter />

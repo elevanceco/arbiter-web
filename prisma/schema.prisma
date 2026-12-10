@@ -46,6 +46,7 @@ model User {
   memberships   OrganizationMember[]
   souringEvents SourcingEvent[]
   auditLogs AuditLog[]
+  createdRenegotiations Renegotiation[]
 }
 
 model Session {
@@ -180,6 +181,7 @@ model SourcingEvent {
   referenceCode  String?
 
   status         SourcingEventStatus @default(DRAFT)
+  roundNumber     Int                 @default(1)
 
   currency       String
   timezone       String
@@ -202,6 +204,7 @@ model SourcingEvent {
   eventSuppliers EventSupplier[]
   quotations Quotation[]
   auditLogs AuditLog[]
+  renegotiations Renegotiation[]
 
   @@index([organizationId])
   @@index([organizationId, status])
@@ -244,6 +247,7 @@ model SourcingItem {
 
   lot           SourcingLot @relation(fields: [lotId], references: [id], onDelete: Cascade)
   quotationLines QuotationLine[]
+  renegotiationRequestItems RenegotiationSupplierRequestItem[]
 
   @@index([lotId])
 }
@@ -274,6 +278,7 @@ model EventSupplier {
   supplier   Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
   invitation EventSupplierInvitation?
   quotations Quotation[]
+  renegotiationRequests RenegotiationSupplierRequest[]
 
   @@unique([eventId, supplierId])
   @@index([eventId])
@@ -298,6 +303,7 @@ model EventSupplierInvitation {
   revokedAt       DateTime?
   firstAccessedAt DateTime?
   lastAccessedAt  DateTime?
+  lastEmailSentAt    DateTime?
 
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
@@ -422,4 +428,88 @@ model AuditLog {
   @@index([eventId, createdAt])
   @@index([action])
   @@index([actorUserId])
+}
+
+enum RenegotiationStatus {
+  SENT
+  CANCELLED
+}
+
+enum RenegotiationEmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Renegotiation {
+  id          String               @id @default(cuid())
+  eventId     String
+  createdById String
+  roundNumber Int
+  status      RenegotiationStatus  @default(SENT)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  event       SourcingEvent        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy   User                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  suppliers   RenegotiationSupplierRequest[]
+
+  @@index([eventId])
+  @@index([eventId, roundNumber])
+  @@index([createdById])
+  @@index([createdAt])
+}
+
+model RenegotiationSupplierRequest {
+  id              String                       @id @default(cuid())
+  renegotiationId String
+  eventSupplierId String
+  roundNumber     Int
+
+  deadline        DateTime
+  instructions    String?
+
+  emailStatus        RenegotiationEmailStatus @default(PENDING)
+  emailSentAt        DateTime?
+  emailLastAttemptAt DateTime?
+  emailFailureReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  renegotiation Renegotiation @relation(fields: [renegotiationId], references: [id], onDelete: Cascade)
+  eventSupplier EventSupplier @relation(fields: [eventSupplierId], references: [id], onDelete: Restrict)
+  items         RenegotiationSupplierRequestItem[]
+
+  @@unique([renegotiationId, eventSupplierId])
+
+  // A supplier can only be selected once per sourcing round.
+  @@unique([eventSupplierId, roundNumber])
+
+  @@index([eventSupplierId])
+  @@index([emailStatus])
+}
+
+model RenegotiationSupplierRequestItem {
+  id                  String                       @id @default(cuid())
+  supplierRequestId   String
+  itemId              String
+
+  // Buyer-requested values. Null means no change requested.
+  requestedQuantity   Decimal?                     @db.Decimal(18, 4)
+  targetUnitPrice     Decimal?                     @db.Decimal(18, 4)
+
+  // Snapshot of the supplier's latest quotation at request creation.
+  originalQuotedQuantity Decimal                    @db.Decimal(18, 4)
+  originalUnitPrice   Decimal                       @db.Decimal(18, 4)
+  currency            String
+  unit                String
+
+  createdAt           DateTime                     @default(now())
+
+  supplierRequest     RenegotiationSupplierRequest @relation(fields: [supplierRequestId], references: [id], onDelete: Cascade)
+  item                SourcingItem                 @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@unique([supplierRequestId, itemId])
+  @@index([itemId])
 }

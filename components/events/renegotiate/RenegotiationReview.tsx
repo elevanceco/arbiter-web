@@ -54,6 +54,9 @@ type Props = {
   suppliers: RenegotiationReviewSupplier[];
   shared: SharedReviewData;
   onBack: () => void;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  submitError: string | null;
 };
 
 function formatDeadline(date: string) {
@@ -80,9 +83,20 @@ export function RenegotiationReview({
   suppliers,
   shared,
   onBack,
+  onSubmit,
+  isSubmitting,
+  submitError,
 }: Props) {
   if (mode === "SHARED") {
-    return <SharedReview shared={shared} onBack={onBack} />;
+    return (
+      <SharedReview
+        shared={shared}
+        onBack={onBack}
+        onSubmit={onSubmit}
+        isSubmitting={isSubmitting}
+        submitError={submitError}
+      />
+    );
   }
 
   const configuredCount = suppliers.filter(
@@ -260,16 +274,29 @@ export function RenegotiationReview({
         ))}
       </div>
 
-      {/* Back */}
-      <div className="flex justify-start">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          disabled={isSubmitting}
+          className="inline-flex items-center justify-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to configuration
         </button>
+
+        <div className="flex flex-col items-end gap-2">
+          {submitError && <p className="text-sm text-red-600">{submitError}</p>}
+
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={isSubmitting}
+            className="inline-flex items-center justify-center rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSubmitting ? "Sending requests..." : "Send Requests"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -278,9 +305,15 @@ export function RenegotiationReview({
 function SharedReview({
   shared,
   onBack,
+  onSubmit,
+  isSubmitting,
+  submitError,
 }: {
   shared: SharedReviewData;
   onBack: () => void;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  submitError: string | null;
 }) {
   const totalSupplierItemEntries = shared.items.reduce(
     (total, item) => total + item.suppliers.length,
@@ -439,16 +472,30 @@ function SharedReview({
         </div>
       </div>
 
-      {/* Back */}
-      <div className="flex justify-start">
+      {/* Actions */}
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          disabled={isSubmitting}
+          className="inline-flex items-center justify-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to configuration
         </button>
+
+        <div className="flex flex-col items-end gap-2">
+          {submitError && <p className="text-sm text-red-600">{submitError}</p>}
+
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={isSubmitting}
+            className="inline-flex items-center justify-center rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSubmitting ? "Sending requests..." : "Send Requests"}
+          </button>
+        </div>
       </div>
     </div>
   );

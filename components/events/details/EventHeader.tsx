@@ -1,52 +1,14 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Pencil } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { EventDetails } from "./types";
 import { SourcingEventStatus } from "@/lib/generated/prisma/enums";
 import { EventActionButtons } from "../EventActionButtons";
+import { EventPageData } from "@/features/events/types/event-page-data";
+import { EventStatusBadge } from "../EventStatusBadge";
 
 interface EventHeaderProps {
-  event: EventDetails;
+  event: EventPageData;
 }
-
-const statusConfig: Record<
-  SourcingEventStatus,
-  { label: string; className: string }
-> = {
-  DRAFT: {
-    label: "Draft",
-    className: "bg-slate-100 text-slate-700 border-slate-200",
-  },
-  SCHEDULED: {
-    label: "Scheduled",
-    className: "bg-blue-50 text-blue-700 border-blue-200",
-  },
-  INVITATION_PENDING: {
-    label: "Invitations Pending",
-    className: "bg-sky-50 text-sky-700 border-sky-200",
-  },
-  OPEN: {
-    label: "Open",
-    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  },
-  CLOSED: {
-    label: "Closed",
-    className: "bg-amber-50 text-amber-700 border-amber-200",
-  },
-  ROUND_CLOSED: {
-    label: "Round Closed",
-    className: "bg-amber-50 text-amber-700 border-amber-200",
-  },
-  AWARDED: {
-    label: "Awarded",
-    className: "bg-violet-50 text-violet-700 border-violet-200",
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    className: "bg-red-50 text-red-700 border-red-200",
-  },
-};
 
 export function EventHeader({ event }: EventHeaderProps) {
   return (
@@ -61,17 +23,19 @@ export function EventHeader({ event }: EventHeaderProps) {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight">
               {event.title}
             </h1>
 
             <Badge
               variant="outline"
-              className={statusConfig[event.status].className}
+              className="bg-slate-50 text-slate-600 border-slate-200 font-medium"
             >
-              {statusConfig[event.status].label}
+              Round {event.roundNumber}
             </Badge>
+
+            <EventStatusBadge status={event.status} />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
