@@ -10,7 +10,7 @@ export function getEventActions(
     canOpenRound: status === "INVITATION_PENDING" && acceptedSupplierCount > 0,
     showCloseRound: status === "OPEN",
     showRenegotiate: status === "ROUND_CLOSED",
-    showCloseBidding: status === "ROUND_CLOSED",
+    showCloseRFQ: status === "ROUND_CLOSED",
     showAward: status === "CLOSED",
     showCancel: status === "INVITATION_PENDING",
   };

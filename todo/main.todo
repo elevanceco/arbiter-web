@@ -1,6 +1,9 @@
 UI:
     ☐ How it works section bisa kasih animasi live demo aslinya nanti
     ☐ add loading screen global
+    ☐ tombol "Go to Dashboard" kayanya harus lebih CTA ke arah button "Create your FIRST EVENT for FREE"
+    ☐ polish UI the rest of the page, Hero sectionnya udah bagus.
+    ☐ hilangin embel2 reverse auction di main page.
     ✔ ubah color pallete baru. @started(26-11-11 19:18) @done(26-12-03 19:52) @lasted(3w1d34m58s)
 
 Auth:
@@ -73,6 +76,12 @@ Event:
         ☐ tambahin button untuk Quotation Analysis (bandingin quotation antar supplier - belum kepikiran sih kerennya gimana -> cari tau juga Premium Featuresnya bisa gimana)
         ☐ @critical Export to excel / CSV (buat supplier, item, quantity, price, total price) - bisa pake library xlsx
 
+    Suppliers Tab:
+        ☐ setelah renego email kekirim & supplier accept renegotiationnya, badge yang "Invitation Pending" di supplier tabnya harus berubah jadi "Renegotiation Accepted" (atau "Renegotiation Rejected" kalo suppliernya reject)
+
+    Awards Tab:
+        ✔ munculin records awarded supplier di awards tab, biar buyer bisa liat siapa supplier pemenangnya. @started(26-12-15 17:22) @done(26-12-15 17:29) @lasted(7m25s)
+
 Supplier Submit:
     ✔ testing supplier invitation yang dikirim dari email @done(26-11-18 06:38)
     ✔ coba accept RFQnya @started(26-11-18 06:38) @done(26-11-18 06:39) @lasted(1m5s)
@@ -90,8 +99,11 @@ Supplier Submit:
         ✔ quotation form @done(26-11-26 06:54)
         ✔ validasi harga & quantity hanya boleh angka @done(26-11-26 06:54)
         ✔ submit quotation @done(26-11-26 06:55)
-        ☐ gabisa submit jika sudah lewat due date
-        ☐ gabisa submit jika sudah closed round
+        ✔ gabisa submit jika sudah lewat due date @done(26-12-15 17:31)
+        ✔ gabisa submit jika sudah closed round @done(26-12-15 17:31)
+
+    ☐ jika sudah awarded, tampilan supplier submitnya diganti
+    ☐ jika supplier yang akses adalah pemenangnya, tampilkan lebih meriah lagi, kasih tau kalo dia memang pemenangnya
 
 Buyer Quotation's Tab:
     ✔ wire model Quoation dengan QuotationsTab @started(26-11-26 18:55) @done(26-11-26 19:14) @lasted(19m30s)
@@ -118,16 +130,31 @@ Renegotiate:
     ✔ jika shared configuration, tanda deadlines configurednya engga shared @done(26-12-10 13:56)
     ✔ dari sisi supplier, jika renegotiation, update form submissionnya biar ada requested quantity dan requested price. @started(26-12-11 06:27) @done(26-12-11 06:42) @lasted(15m19s)
 
-Close Bidding:
-    ☐ buat function utama untuk close-bidding, yang nanti dipanggil dari button close bidding di event detail page.
-    ☐ pastikan jika sudah closed, supplier engga bisa submit quotation lagi. (tapi masih bisa lihat quotationnya)
-    ☐ munculin tombol "Award Supplier" di event detail page, yang nanti dipanggil dari buyer untuk memilih supplier pemenangnya.
+Close RFQ:
+    ✔ buat function utama untuk close-bidding, yang nanti dipanggil dari button close bidding di event detail page. @started(26-12-12 07:03) @done(26-12-12 07:18) @lasted(15m52s)
+    ✔ pastikan jika sudah closed, supplier engga bisa submit quotation lagi. (tapi masih bisa lihat quotationnya) @done(26-12-12 07:21)
+    ✔ munculin tombol "Award Supplier" di event detail page, yang nanti dipanggil dari buyer untuk memilih supplier pemenangnya. @done(26-12-12 07:21)
 
 Award Supplier:
-    ☐ buat frontend untuk award supplier, pastiin di UI ini ada buat Quotation Comparison, biar buyer bisa bandingin quotation dari supplier yang lain sebelum memutuskan pemenangnya (tapi Quotation Comparison kira2 dibuat di tombol action berbeda atau dibarengin aja ya?).
-    ☐ buat function utama untuk award supplier.
+    ✔ buat frontend untuk award supplier, pastiin di UI ini ada buat Quotation Comparison, biar buyer bisa bandingin quotation dari supplier yang lain sebelum memutuskan pemenangnya (tapi Quotation Comparison kira2 dibuat di tombol action berbeda atau dibarengin aja ya?). @started(26-12-12 07:45) @done(26-12-12 08:28) @lasted(43m45s)
+    ✔ finalize front end @done(26-12-14 06:53)
+    ✔ buat button continue to confirmation fungsional @started(26-12-14 19:31) @done(26-12-14 19:54) @lasted(23m46s)
+    ✔ buat function utama untuk award supplier. @started(26-12-15 17:19) @done(26-12-15 17:20) @lasted(1m50s)
     ☐ pastikan jika sudah awarded, supplier engga bisa submit quotation lagi. (tapi masih bisa lihat quotationnya)
     ☐ send email Winner & Loser ke suppliernya.
-    
+
+Payment Gateaway & Pricing:
+    ☐ pilih payment gateaway yang bagus
+    ☐ make sure untuk event pertama per user, event pertama itu free, tapi untuk event berikutnya, user harus bayar dulu sebelum bisa create event baru.
+    ☐ tentuin pricing yang bagus, make sure bisa cross currency juga. (tampilan di home pagenya gimana ya?)
+
+Privacy & Terms:
+    ☐ bikin halaman Privacy & Terms, dan link ke halaman ini di footer.
+
+User Support:
+    ☐ bikin section contact us
+    ☐ add floating button untuk live chat support (misal pake tawk.to atau intercom) atau untuk mudah kasih feedback
+
 Important:
     ☐ @critical kulik lagi cara kerja aksesnya, gimana biar bisa extend expiry date dan juga refresh token & cookies dari sisi suppliernya?
+    ☐ @critical jangan lupa email sending ke Buyer terkait setiap action yang terjadi oleh Suppliernya, submit quotation, dll. 

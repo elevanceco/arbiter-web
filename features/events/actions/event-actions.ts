@@ -112,3 +112,78 @@ export async function closeRoundAction(eventId: string) {
     };
   }
 }
+
+export async function closerRFQAction(eventId: string) {
+  try {
+    const organizationContext = await resolveOrganizationContext();
+    const organizationId = organizationContext.organization?.id;
+
+    if (!organizationId) {
+      return { success: false, error: "Organization not found" };
+    }
+
+    const event = await prisma.sourcingEvent.findFirst({
+      where: {
+        id: eventId,
+        organizationId,
+      },
+      select: {
+        id: true,
+        status: true,
+      },
+    });
+
+    if (!event) {
+      return { success: false, error: "RFQ not found" };
+    }
+
+    if (event.status !== "ROUND_CLOSED") {
+      return {
+        success: false,
+        error: "You have to close the round first before closing the bidding",
+      };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.sourcingEvent.updateMany({
+        where: {
+          id: event.id,
+          organizationId,
+          status: "ROUND_CLOSED",
+        },
+        data: {
+          status: "CLOSED",
+          closedAt: new Date(),
+        },
+      });
+
+      // Protect against concurrent status changes.
+      if (result.count !== 1) {
+        throw new Error("RFQ is no longer in the expected state");
+      }
+
+      await createAuditLog({
+        tx,
+        eventId: event.id,
+        action: "Close RFQ",
+        actorType: "BUYER",
+        metadata: {
+          previousStatus: "ROUND_CLOSED",
+          newStatus: "BIDDING_CLOSED",
+        },
+      });
+    });
+
+    revalidatePath("/events");
+    revalidatePath(`/events/${event.id}`);
+
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to close RFQ:", error);
+
+    return {
+      success: false,
+      error: "Failed to close RFQ",
+    };
+  }
+}

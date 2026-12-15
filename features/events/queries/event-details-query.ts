@@ -10,11 +10,11 @@ export const eventDetailsQuery = {
         },
       },
     },
+
     eventSuppliers: {
       orderBy: { createdAt: "desc" },
       include: {
         invitation: {
-          // Never send tokenHash to the browser.
           select: {
             id: true,
             companyName: true,
@@ -35,6 +35,31 @@ export const eventDetailsQuery = {
             contactEmail: true,
             contactPhone: true,
             contactName: true,
+          },
+        },
+      },
+    },
+
+    award: {
+      include: {
+        eventSupplier: {
+          include: {
+            supplier: {
+              select: {
+                id: true,
+                legalName: true,
+                contactEmail: true,
+                contactPhone: true,
+                contactName: true,
+              },
+            },
+          },
+        },
+        quotation: true,
+        awardedBy: {
+          select: {
+            id: true,
+            name: true,
           },
         },
       },

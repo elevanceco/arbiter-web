@@ -47,6 +47,7 @@ model User {
   souringEvents SourcingEvent[]
   auditLogs AuditLog[]
   createdRenegotiations Renegotiation[]
+  awardsGiven Award[] @relation("AwardedBy")
 }
 
 model Session {
@@ -205,6 +206,7 @@ model SourcingEvent {
   quotations Quotation[]
   auditLogs AuditLog[]
   renegotiations Renegotiation[]
+  award Award?
 
   @@index([organizationId])
   @@index([organizationId, status])
@@ -279,6 +281,7 @@ model EventSupplier {
   invitation EventSupplierInvitation?
   quotations Quotation[]
   renegotiationRequests RenegotiationSupplierRequest[]
+  award Award?
 
   @@unique([eventId, supplierId])
   @@index([eventId])
@@ -376,6 +379,7 @@ model Quotation {
   eventSupplier EventSupplier            @relation(fields: [eventSupplierId], references: [id], onDelete: Cascade)
   session       SupplierEventSession?    @relation(fields: [submittedBySessionId], references: [id], onDelete: SetNull)
   invitation    EventSupplierInvitation? @relation(fields: [submittedByInvitationId], references: [id], onDelete: SetNull)
+  award Award?
 
   lines QuotationLine[]
 
@@ -512,4 +516,24 @@ model RenegotiationSupplierRequestItem {
 
   @@unique([supplierRequestId, itemId])
   @@index([itemId])
+}
+
+// Award
+model Award {
+  id                String   @id @default(cuid())
+  eventId           String   @unique
+  eventSupplierId   String   @unique
+  quotationId       String   @unique
+
+  decisionRationale String   @db.Text
+
+  awardedById       String
+  awardedAt         DateTime @default(now())
+
+  event             SourcingEvent @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  eventSupplier     EventSupplier @relation(fields: [eventSupplierId], references: [id], onDelete: Restrict)
+  quotation         Quotation     @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  awardedBy         User          @relation("AwardedBy", fields: [awardedById], references: [id], onDelete: Restrict)
+
+  @@index([awardedById])
 }

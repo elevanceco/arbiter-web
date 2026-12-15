@@ -2,15 +2,7 @@
 
 import Link from "next/link";
 import { useTransition } from "react";
-import {
-  Pencil,
-  Play,
-  Square,
-  RefreshCw,
-  Trophy,
-  XCircle,
-  Lock,
-} from "lucide-react";
+import { Pencil, Play, Square, RefreshCw, Trophy, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -24,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
+  closerRFQAction,
   closeRoundAction,
   openRoundAction,
 } from "@/features/events/actions/event-actions";
@@ -39,19 +32,6 @@ export function EventActionButtons({ event }: { event: EventPageData }) {
   ).length;
 
   const a = getEventActions(event.status, acceptedSupplierCount);
-
-  function run(
-    action: (
-      id: string,
-    ) => Promise<{ success: boolean; error?: string } | undefined>,
-  ) {
-    startTransition(async () => {
-      const result = await action(event.id);
-      if (result && !result.success) {
-        toast.error(result.error ?? "Something went wrong");
-      }
-    });
-  }
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -137,15 +117,30 @@ export function EventActionButtons({ event }: { event: EventPageData }) {
         </Button>
       )}
 
-      {a.showCloseBidding && (
-        <Button>
-          <Link
-            href={`/events/${event.id}/close-bidding`}
-            className="flex items-center"
-          >
-            <Lock className="mr-2 h-4 w-4" /> Close Bidding
-          </Link>
-        </Button>
+      {a.showCloseRFQ && (
+        <ConfirmAction
+          trigger={
+            <>
+              <Lock className="mr-2 h-4 w-4" /> Close RFQ
+            </>
+          }
+          title="Close this RFQ?"
+          description="Suppliers will no longer be able to submit or revise quotations for this RFQ. They can still access their invitation link and view their submitted quotation."
+          confirmLabel="Close RFQ"
+          disabled={pending}
+          onConfirm={() => {
+            startTransition(async () => {
+              const result = await closerRFQAction(event.id);
+
+              if (!result.success) {
+                toast.error(result.error);
+                return;
+              }
+
+              toast.success("RFQ closed successfully");
+            });
+          }}
+        />
       )}
 
       {/* {a.showCancel && (

@@ -177,6 +177,7 @@ export default async function SupplierEventPage({ params }: PageProps) {
     renegotiationItems,
   } = await getSupplierRenegotiationContext({
     eventSupplierId: ctx.eventSupplierId,
+    eventStatus: event.status,
     roundNumber: event.roundNumber,
   });
 

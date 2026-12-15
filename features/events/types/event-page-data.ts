@@ -25,6 +25,27 @@ export function toEventPageData(event: SourcingEventWithDetails) {
           }
         : null,
     })),
+
+    award: event.award
+      ? {
+          ...event.award,
+          quotation: {
+            ...event.award.quotation,
+            totalAmount: event.award.quotation.totalAmount.toString(),
+          },
+          eventSupplier: {
+            ...event.award.eventSupplier,
+            supplier: event.award.eventSupplier.supplier
+              ? {
+                  ...event.award.eventSupplier.supplier,
+                  name: event.award.eventSupplier.supplier.legalName,
+                  email: event.award.eventSupplier.supplier.contactEmail,
+                  phone: event.award.eventSupplier.supplier.contactPhone,
+                }
+              : null,
+          },
+        }
+      : null,
   };
 }
 
