@@ -18,7 +18,7 @@
 ## First Implementation
 
 ✔ Installing the official Midtrans Node.js client and deciding where the payment creation service belongs in Arbiter's existing feature architecture. @started(26-12-28 20:00) @done(26-12-28 20:07) @lasted(7m38s)
-☐ Add a server-side function to create a Snap transaction for a test purchase.  
+☐ Add a server-side function to create a Snap transaction for a test purchase. @started(26-12-28 20:13)
 ☐ Add a checkout button or page that opens the Snap payment flow.  
 ☐ Add a server endpoint to receive Midtrans payment notifications.  
 ☐ Verify notification authenticity on the server before changing payment or billing status.  

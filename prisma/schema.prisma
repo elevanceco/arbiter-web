@@ -48,6 +48,7 @@ model User {
   auditLogs AuditLog[]
   createdRenegotiations Renegotiation[]
   awardsGiven Award[] @relation("AwardedBy")
+  paymentTransactions PaymentTransaction[]
 }
 
 model Session {
@@ -116,6 +117,7 @@ model Organization {
   events      SourcingEvent[]
   suppliers   Supplier[]           // Master directory of suppliers owned by this buyer
   type        OrganizationType @default(BUYER) // 👈 Add this line
+  paymentTransactions PaymentTransaction[]
 }
 
 model OrganizationMember {
@@ -536,4 +538,46 @@ model Award {
   awardedBy         User          @relation("AwardedBy", fields: [awardedById], references: [id], onDelete: Restrict)
 
   @@index([awardedById])
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+}
+
+model PaymentTransaction {
+  id             String        @id @default(cuid())
+
+  organizationId String
+  userId         String
+
+  orderId        String        @unique
+  productCode    String
+
+  amount         Int
+  currency       String        @default("IDR")
+
+  status         PaymentStatus @default(PENDING)
+
+  provider       String        @default("MIDTRANS")
+  providerTransactionId String?
+  snapToken      String?
+  redirectUrl   String?
+
+  failureReason  String?
+
+  paidAt         DateTime?
+  expiresAt      DateTime?
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, status])
+  @@index([userId])
 }
