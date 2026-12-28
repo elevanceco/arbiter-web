@@ -75,6 +75,13 @@ export function isOpenForQuotations(
   return event.status === "OPEN" && (!event.endsAt || event.endsAt > now);
 }
 
+export function hasDueDatePassed(
+  event: { status: SourcingEventStatus; endsAt: Date | null },
+  now = new Date(),
+) {
+  return !event.endsAt || event.endsAt < now;
+}
+
 /**
  * @TODO: EventSupplierStatus values aren't known yet (only SELECTED is).
  * "ACCEPTED" is a placeholder for whichever status means "may quote".

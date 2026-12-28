@@ -13,7 +13,7 @@ export async function getSupplierRenegotiationContext({
   eventStatus,
   roundNumber,
 }: GetSupplierRenegotiationContextParams) {
-  const isRenegotiation = roundNumber > 1 && eventStatus === "ROUND_CLOSED";
+  const isRenegotiation = roundNumber > 1 && eventStatus === "OPEN";
 
   const renegotiationRequest = isRenegotiation
     ? await prisma.renegotiationSupplierRequest.findUnique({

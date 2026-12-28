@@ -453,7 +453,10 @@ export async function extendSupplierInvitationExpiry(
       };
     }
 
-    if (invitation.status !== "PENDING" || invitation.revokedAt) {
+    if (
+      (invitation.status !== "PENDING" && invitation.status !== "ACCEPTED") ||
+      invitation.revokedAt
+    ) {
       return {
         success: false,
         error: "Only active or expired pending invitations can be extended.",

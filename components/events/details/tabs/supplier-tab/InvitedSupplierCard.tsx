@@ -55,10 +55,11 @@ export default function InvitedSupplierCard({
       : invitation.expiresAt &&
           new Date(invitation.expiresAt).getTime() <= Date.now()
         ? "Expired"
-        : invitation.firstAccessedAt
+        : invitation.status === "ACCEPTED"
           ? "Link accessed"
           : "Invitation pending";
 
+  // console.log("invitation: " + JSON.stringify(invitation, null, 2));
   const isRevoked = invitationStatus === "Revoked";
 
   return (

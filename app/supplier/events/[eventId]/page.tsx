@@ -14,6 +14,7 @@ import { prisma } from "@/lib/db/prisma";
 import type { SourcingEventStatus } from "@/lib/generated/prisma/enums";
 import {
   getSupplierQuotationContext,
+  hasDueDatePassed,
   isOpenForQuotations,
   isSupplierEligible,
 } from "@/features/supplier/context/quotationContext";
@@ -66,22 +67,22 @@ const statusInfo: Record<
   INVITATION_PENDING: {
     label: "Invitation Pending",
     message:
-      "You've been invited to this RFQ. Bidding hasn't started yet, so take this time to review the requested items below. You'll be able to submit your quotation once the buyer opens the round.",
+      "You've been invited to this RFQ. Review the requested items below and prepare your quotation. Submission will become available once the buyer opens the RFQ.",
   },
   OPEN: {
     label: "Open",
     message:
-      "This RFQ is open. Review the requested items and prepare your quotation.",
+      "This RFQ is open. Review the requested items and prepare your quotation before the submission deadline.",
   },
   ROUND_CLOSED: {
     label: "Round Closed",
     message:
-      "This round is closed and quotation submission is no longer available. The buyer is currently reviewing the submitted prices.",
+      "This round is closed and quotation submission is no longer available. The buyer is reviewing the submitted quotations.",
   },
   CLOSED: {
     label: "Closed",
     message:
-      "This RFQ is closed and quotation submission is no longer available. The buyer is currently awarding the winner.",
+      "This RFQ is closed and quotation submission is no longer available. The buyer is finalizing the award decision.",
   },
   AWARDED: {
     label: "Awarded",
@@ -91,6 +92,12 @@ const statusInfo: Record<
     label: "Cancelled",
     message: "This RFQ has been cancelled by the buyer.",
   },
+};
+
+const dueDatePassedInfo = {
+  label: "Due Date Passed",
+  message:
+    "The submission deadline for this RFQ has passed. You can no longer submit or revise your quotation. You can still review the requested items below.",
 };
 
 export default async function SupplierEventPage({ params }: PageProps) {
@@ -159,10 +166,16 @@ export default async function SupplierEventPage({ params }: PageProps) {
     redirect("/supplier/invitations/unavailable");
   }
 
-  const info = statusInfo[event.status];
+  const dueDatePassed = hasDueDatePassed(event);
+
+  const isOpenButPastDue = event.status === "OPEN" && dueDatePassed;
+
+  const info = isOpenButPastDue ? dueDatePassedInfo : statusInfo[event.status];
 
   const canSubmitQuotation =
-    isOpenForQuotations(event) && isSupplierEligible(ctx.supplierStatus);
+    isOpenForQuotations(event) &&
+    isSupplierEligible(ctx.supplierStatus) &&
+    !dueDatePassed;
 
   const canViewQuotation =
     !canSubmitQuotation &&
@@ -181,6 +194,23 @@ export default async function SupplierEventPage({ params }: PageProps) {
     roundNumber: event.roundNumber,
   });
 
+  // Validate award
+  const isAwarded = event.status === "AWARDED";
+
+  const award = isAwarded
+    ? await prisma.award.findUnique({
+        where: {
+          eventId: event.id,
+        },
+        select: {
+          eventSupplierId: true,
+        },
+      })
+    : null;
+
+  const isAwardWinner =
+    isAwarded && award?.eventSupplierId === ctx.eventSupplierId;
+
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
@@ -190,12 +220,21 @@ export default async function SupplierEventPage({ params }: PageProps) {
         <SupplierWelcome
           contactName={supplier?.contactName}
           companyName={supplier?.legalName}
+          isRenegotiation={isRenegotiation}
+          isAwarded={isAwarded}
+          isAwardWinner={isAwardWinner}
         />
 
         {/* RFQ heading */}
         <section className="rounded-xl border bg-background p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
-            <EventStatusBadge status={event.status} />
+            {isOpenButPastDue ? (
+              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                Due Date Passed
+              </span>
+            ) : (
+              <EventStatusBadge status={event.status} />
+            )}
 
             {event.referenceCode && (
               <span className="text-xs text-muted-foreground">
@@ -204,9 +243,15 @@ export default async function SupplierEventPage({ params }: PageProps) {
             )}
           </div>
 
-          <h2 className="mt-4 text-2xl font-semibold tracking-tight">
-            {event.title}
-          </h2>
+          <div className="mt-1 flex items-center gap-2">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {event.title}
+            </h2>
+
+            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
+              ROUND {event.roundNumber}
+            </span>
+          </div>
 
           {event.description && (
             <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
@@ -214,7 +259,21 @@ export default async function SupplierEventPage({ params }: PageProps) {
             </p>
           )}
 
-          {isRenegotiation ? (
+          {isOpenButPastDue ? (
+            <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-5 w-5 text-amber-700 dark:text-amber-400" />
+
+                <p className="font-semibold text-amber-900 dark:text-amber-300">
+                  The quotation deadline has passed
+                </p>
+              </div>
+
+              <p className="mt-2 text-sm leading-6 text-amber-800 dark:text-amber-200">
+                {info.message}
+              </p>
+            </div>
+          ) : isRenegotiation ? (
             <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
               <div className="flex items-center gap-2">
                 <FileText className="h-5 w-5 text-blue-600" />

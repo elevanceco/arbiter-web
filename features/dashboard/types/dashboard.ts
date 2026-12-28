@@ -1,8 +1,10 @@
+import { SourcingEventStatus } from "@/lib/generated/prisma/enums";
+
 export type DashboardEvent = {
   id: string;
   title: string;
   type: string;
-  status: "DRAFT" | "SCHEDULED" | "OPEN" | "CLOSED" | "AWARDED" | "CANCELLED";
+  status: SourcingEventStatus;
   currency: string;
   startsAt: Date | null;
   endsAt: Date | null;

@@ -17,6 +17,7 @@ interface SuppliersTabProps {
 
 export function SuppliersTab({ event }: SuppliersTabProps) {
   const suppliers = event.eventSuppliers;
+  console.log("suppliers: " + JSON.stringify(suppliers, null, 2));
 
   if (suppliers.length === 0) {
     return (

@@ -79,6 +79,7 @@ type CreateRenegotiationInput = z.infer<typeof createRenegotiationSchema>;
 
 type ActionResult = {
   success: boolean;
+  eventId?: string;
   renegotiationId?: string;
   sentCount?: number;
   failedCount?: number;
@@ -564,9 +565,6 @@ export async function createRenegotiationRequests(
         }
 
         const invitation = eventSupplier.invitation;
-        console.log("invitation", invitation);
-        console.log("eventSupplier", eventSupplier);
-        console.log("event", event);
 
         if (
           !invitation ||
@@ -864,6 +862,7 @@ export async function createRenegotiationRequests(
     // Email delivery status is reported separately.
     return {
       success: true,
+      eventId: preparedEmails.eventId,
       renegotiationId: preparedEmails.renegotiationId,
       sentCount,
       failedCount,

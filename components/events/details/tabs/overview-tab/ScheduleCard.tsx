@@ -1,8 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Clock, Globe } from "lucide-react";
-import type { EventDetails } from "../../types";
 
 import { EditableScheduleDate } from "./EditableScheduleDate";
+import { EventPageData } from "@/features/events/types/event-page-data";
 
 interface ScheduleCardProps {
   event: EventPageData;

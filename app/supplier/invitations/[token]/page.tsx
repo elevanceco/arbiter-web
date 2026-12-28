@@ -100,7 +100,7 @@ export default async function SupplierInvitationPage({ params }: PageProps) {
 
   // Validate invitation status and expiry.
   if (
-    invitation.status !== "PENDING" ||
+    (invitation.status !== "PENDING" && invitation.status !== "ACCEPTED") ||
     invitation.revokedAt ||
     invitation.expiresAt <= now
   ) {

@@ -1,9 +1,15 @@
 Home Page:
     ☐ after udah jelas demo appnya gimana, nanti munculin animasi keren di landing page untuk "Live Demo".
     ☐ FAQ sesuaiin lagi nanti abis udah kelar
+    ☐ Localization (marketing kita Indo dulu)
+    ☐ How it works section bisa kasih animasi live demo aslinya
+    ☐ polish UI the rest of the page, Hero sectionnya udah bagus.
 
 Dashboard Buyer:
     ☐ NOTIFICATION untuk buyer - bisa untuk supplier yang menerima invitattionnya, decline invitation, submit price, dll
+    ☐ Export to excel / CSV (buat supplier, item, quantity, price, total price) - bisa pake library xlsx
+    ☐ live data change (websocket) jika supplier ada yang accept invitationnya (di dashboard ada toast message juga yang muncul LIVE jika ada supplier yang accept)
+    ☐ user bisa Change Organization & Invite People to Organization
 
 Event Detail Buyer:
     ☐ jika semua EventSupplier statusnya udah bukan "SELECTED", gausah ada tombol untuk kirim email - munculin warning "All suppliers have been sent an email, a supplier didn't receive an email? Click here to resend to a specific supplier" untuk ada pilihan resend email mandiri - harus dibatesin tapi ini kali ya jadi ga spam.
@@ -14,5 +20,6 @@ Pricing:
     
 Others:
     ☐ buat contact us yang gampang (bubble di kanan bawah)
+    ☐ loading screen
 
     

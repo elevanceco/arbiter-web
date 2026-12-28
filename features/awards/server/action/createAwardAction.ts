@@ -64,7 +64,6 @@ export async function createAwardAction(
     revalidatePath(`/events/${parsed.data.eventId}`);
     revalidatePath(`/events/${parsed.data.eventId}/award`);
     revalidatePath("/events");
-
     return { success: true };
   } catch (error) {
     if (

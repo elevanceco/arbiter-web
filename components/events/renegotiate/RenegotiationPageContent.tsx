@@ -24,6 +24,8 @@ import {
   RenegotiationReviewSupplier,
 } from "./RenegotiationReview";
 import { createRenegotiationRequests } from "@/features/renegotiate/server/createRenegotiationRequests";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 type Props = {
   event: RenegotiationEventData;
@@ -74,6 +76,8 @@ type SharedItemReference = {
 };
 
 export function RenegotiationPageContent({ event }: Props) {
+  const router = useRouter();
+
   const [step, setStep] = useState<Step>("SELECT_SUPPLIERS");
 
   const [selectedSupplierIds, setSelectedSupplierIds] = useState<string[]>([]);
@@ -372,9 +376,9 @@ export function RenegotiationPageContent({ event }: Props) {
     setSubmitError(null);
 
     try {
-      const result = await createRenegotiationRequests(
-        buildSubmissionPayload(),
-      );
+      const payload = buildSubmissionPayload();
+
+      const result = await createRenegotiationRequests(payload);
 
       if (!result.success) {
         setSubmitError(
@@ -383,9 +387,20 @@ export function RenegotiationPageContent({ event }: Props) {
         return;
       }
 
-      // We'll add the post-submission success/navigation behavior
-      // once the server action's final return shape is established.
-    } catch {
+      if (result.warning) {
+        toast.warning("Renegotiation requests created", {
+          description: result.warning,
+        });
+      } else {
+        toast.success("Renegotiation requests sent", {
+          description: `${result.sentCount ?? 0} supplier email(s) sent successfully.`,
+        });
+      }
+
+      router.push(`/events/${event.id}`);
+    } catch (error) {
+      console.error("Failed to create renegotiation requests:", error);
+
       setSubmitError(
         "Something went wrong while sending the requests. Please try again.",
       );

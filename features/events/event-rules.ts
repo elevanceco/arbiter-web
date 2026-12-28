@@ -15,3 +15,11 @@ export function getEventActions(
     showCancel: status === "INVITATION_PENDING",
   };
 }
+
+export const ACTIVE_EVENT_STATUSES = [
+  "ROUND_CLOSED",
+  "CLOSED",
+  "INVITATION_PENDING",
+  "OPEN",
+  "SCHEDULED",
+] as const satisfies SourcingEventStatus[];

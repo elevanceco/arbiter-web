@@ -12,6 +12,7 @@ import {
   hashInvitationToken,
 } from "@/lib/supplier-auth/invitation";
 import { EventSupplierStatus } from "@/lib/generated/prisma/enums";
+import { ACTIVE_EVENT_STATUSES } from "../event-rules";
 
 const INVITATION_EXPIRY_DAYS = 7;
 
@@ -182,6 +183,20 @@ export async function saveAndSendInvitations(
       };
     }
 
+    if (!payload.eventData.startsAt) {
+      return {
+        success: false,
+        error: "Please select RFQ start date before sending invitations.",
+      };
+    }
+
+    if (!payload.eventData.endsAt) {
+      return {
+        success: false,
+        error: "Please select RFQ end date before sending invitations.",
+      };
+    }
+
     // Never report successful delivery when email is mocked.
     if (!process.env.RESEND_API_KEY) {
       return {
@@ -234,6 +249,26 @@ export async function saveAndSendInvitations(
     }
 
     const organizationId = memberships[0].organizationId;
+
+    // --------------------------------------------------
+    // Limit only 5 active events.
+    // --------------------------------------------------
+    const activeEvents = await prisma.sourcingEvent.count({
+      where: {
+        organizationId,
+        status: {
+          in: [...ACTIVE_EVENT_STATUSES],
+        },
+      },
+    });
+
+    if (activeEvents >= 5) {
+      return {
+        success: false,
+        error:
+          "You may only have 5 active RFQs at a time. Please finish an ongoing RFQ before launching another.",
+      };
+    }
 
     // --------------------------------------------------
     // 4. Validate supplier contact information.

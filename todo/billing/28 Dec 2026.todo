@@ -1,0 +1,61 @@
+# 25 12 2026 — Midtrans Sandbox Setup
+
+**Objective:** Start Arbiter’s Midtrans integration in sandbox while business verification is pending.
+
+**Estimated time:** 60–90 minutes  
+**Schedule:** — 6:15 AM - 7:00 AM & 7:00 PM - 9:00 PM
+
+---
+
+## Must Do
+
+✔ Confirm the Midtrans account is in sandbox mode. @done(26-12-28 06:50)
+✔ Find the sandbox Server Key and Client Key in the dashboard. @started(26-12-28 06:50) @done(26-12-28 06:53) @lasted(3m12s)
+✔ Store the keys in local environment variables; keep them out of source control. @done(26-12-28 06:53)
+✔ Review Midtrans Snap’s basic checkout flow and the required request fields. @done(26-12-28 06:56)
+✔ Decide what Arbiter billing action the first checkout will cover (for example, purchasing an RFQ credit or starting a subscription). @done(26-12-28 06:56)
+
+## First Implementation
+
+✔ Installing the official Midtrans Node.js client and deciding where the payment creation service belongs in Arbiter's existing feature architecture. @started(26-12-28 20:00) @done(26-12-28 20:07) @lasted(7m38s)
+☐ Add a server-side function to create a Snap transaction for a test purchase.  
+☐ Add a checkout button or page that opens the Snap payment flow.  
+☐ Add a server endpoint to receive Midtrans payment notifications.  
+☐ Verify notification authenticity on the server before changing payment or billing status.  
+☐ Save the order ID and payment status so the result can be checked in Arbiter.  
+☐ Handle pending, successful, failed, and expired payment outcomes.
+
+## Sandbox Checks
+
+☐ Make a sandbox payment using Midtrans’s test payment options.  
+☐ Confirm the checkout result is reflected in Arbiter.  
+☐ Confirm duplicate notifications do not grant the same entitlement twice.  
+☐ Confirm a failed or expired payment does not grant an entitlement.  
+☐ Check that no secret keys or payment tokens appear in logs or client-side code.
+
+## If Time
+
+☐ Note any account or product details needed for the billing flow.  
+☐ Check the business verification status and record any next steps.  
+☐ List what must be changed before switching from sandbox to production.
+
+---
+
+## Definition of Done
+
+☐ A sandbox checkout can be started from Arbiter.  
+☐ A verified successful payment updates the intended billing record once.  
+☐ Failed, pending, and expired outcomes are handled.  
+☐ Sandbox keys are stored securely outside the codebase.  
+☐ Production activation remains a separate step after business verification.
+
+## Notes / Carry Over
+
+- Business entity verification is pending.
+- Start with sandbox credentials and sandbox payments.
+
+## Next Session
+
+☐ Review the first checkout flow and its error states.  
+☐ Decide whether to continue with pay-per-RFQ credits or subscriptions first.  
+☐ Plan the production configuration after verification is complete. 

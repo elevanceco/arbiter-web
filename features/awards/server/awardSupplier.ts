@@ -3,7 +3,9 @@ import "server-only";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { createAuditLog } from "@/features/audit/server/createAuditLog";
+import { sendEmail } from "@/lib/email/sendEmail";
 
+import { buildAwardEmail } from "../emails/buildAwardEmail";
 import type { AwardSupplierInput } from "../validations/award.schema";
 
 type AwardSupplierParams = AwardSupplierInput & {
@@ -19,9 +21,10 @@ export async function awardSupplier({
   organizationId,
   awardedById,
 }: AwardSupplierParams) {
-  return prisma.$transaction(
+  // 1. Perform the award operation atomically.
+  const result = await prisma.$transaction(
     async (tx) => {
-      // 1. Verify the event belongs to the buyer's organization.
+      // Verify the event belongs to the buyer's organization.
       const event = await tx.sourcingEvent.findFirst({
         where: {
           id: eventId,
@@ -42,7 +45,7 @@ export async function awardSupplier({
         throw new Error("Only closed RFQs can be awarded.");
       }
 
-      // 2. Verify the supplier relationship belongs to this RFQ.
+      // Verify the supplier relationship belongs to this RFQ.
       const eventSupplier = await tx.eventSupplier.findFirst({
         where: {
           id: eventSupplierId,
@@ -58,8 +61,8 @@ export async function awardSupplier({
         throw new Error("The selected supplier does not belong to this RFQ.");
       }
 
-      // 3. Verify the exact quotation belongs to both the RFQ
-      //    and the selected supplier relationship.
+      // Verify the exact quotation belongs to both the RFQ
+      // and the selected supplier relationship.
       const quotation = await tx.quotation.findFirst({
         where: {
           id: quotationId,
@@ -79,8 +82,43 @@ export async function awardSupplier({
         );
       }
 
-      // 4. Atomically claim the CLOSED -> AWARDED transition.
-      //    Concurrent award requests cannot both succeed.
+      // Collect all suppliers who actually submitted quotations.
+      // These suppliers will receive award outcome notifications.
+      const submittedQuotations = await tx.quotation.findMany({
+        where: {
+          eventId: event.id,
+          status: "SUBMITTED",
+        },
+        select: {
+          eventSupplierId: true,
+        },
+        distinct: ["eventSupplierId"],
+      });
+
+      const submittedSupplierIds = submittedQuotations.map(
+        (item) => item.eventSupplierId,
+      );
+
+      const participatingSuppliers = await tx.eventSupplier.findMany({
+        where: {
+          eventId: event.id,
+          id: {
+            in: submittedSupplierIds,
+          },
+        },
+        select: {
+          id: true,
+          supplier: {
+            select: {
+              legalName: true,
+              contactName: true,
+              contactEmail: true,
+            },
+          },
+        },
+      });
+
+      // Atomically claim the CLOSED -> AWARDED transition.
       const updatedEvent = await tx.sourcingEvent.updateMany({
         where: {
           id: event.id,
@@ -98,7 +136,7 @@ export async function awardSupplier({
         );
       }
 
-      // 5. Create the award.
+      // Create the award.
       const award = await tx.award.create({
         data: {
           eventId: event.id,
@@ -117,7 +155,7 @@ export async function awardSupplier({
         },
       });
 
-      // 6. Record the audit entry in the same transaction.
+      // Record the audit entry in the same transaction.
       await createAuditLog({
         tx,
         eventId: event.id,
@@ -135,10 +173,67 @@ export async function awardSupplier({
         },
       });
 
-      return award;
+      return {
+        award,
+        eventTitle: event.title,
+        winnerEventSupplierId: eventSupplier.id,
+        participatingSuppliers,
+      };
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     },
   );
+
+  console.log("transaction result: " + result);
+
+  // 2. Send award outcome emails AFTER the transaction commits.
+  // A notification failure must never roll back or invalidate an award.
+  const emailResults = await Promise.allSettled(
+    result.participatingSuppliers.map(async (participant) => {
+      const isWinner = participant.id === result.winnerEventSupplierId;
+
+      const supplierName =
+        participant.supplier.legalName ||
+        participant.supplier.contactName ||
+        "Supplier";
+      const supplierEmail = participant.supplier.contactEmail || "";
+
+      if (!supplierEmail) {
+        throw new Error(`Missing email address for supplier: ${supplierName}`);
+      }
+
+      const emailContent = buildAwardEmail({
+        supplierName,
+        eventTitle: result.eventTitle,
+        outcome: isWinner ? "AWARDED" : "NOT_AWARDED",
+      });
+
+      await sendEmail({
+        to: supplierEmail,
+        subject: emailContent.subject,
+        text: emailContent.text,
+        html: emailContent.html,
+      });
+
+      return {
+        supplierEmail,
+        outcome: isWinner ? "AWARDED" : "NOT_AWARDED",
+      };
+    }),
+  );
+
+  // 3. Log individual notification failures.
+  emailResults.forEach((emailResult, index) => {
+    if (emailResult.status === "rejected") {
+      console.error("Failed to send RFQ award notification:", {
+        eventId,
+        supplierId: result.participatingSuppliers[index].id,
+        error: emailResult.reason,
+      });
+    }
+  });
+
+  // 4. Return the award regardless of email delivery results.
+  return result.award;
 }

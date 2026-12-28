@@ -24,11 +24,11 @@ export default async function RenegotiationPage({ params }: PageProps) {
   }
 
   if (result.state === "NOT_FOUND") {
-    redirect("/events");
+    redirect(`/events/${id}`);
   }
 
   if (result.state !== "RESOLVED") {
-    redirect("/events");
+    redirect(`/events/${id}`);
   }
 
   return <RenegotiationPageContent event={result.event} />;

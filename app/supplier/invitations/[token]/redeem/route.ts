@@ -88,8 +88,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
         }
 
         // The invitation must still be valid.
+        console.log("invitation status: " + invitation.status);
         if (
-          invitation.status !== "PENDING" ||
+          (invitation.status !== "PENDING" &&
+            invitation.status !== "ACCEPTED") ||
           invitation.revokedAt ||
           invitation.expiresAt <= now
         ) {
@@ -127,6 +129,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
           await tx.eventSupplier.update({
             where: {
               id: invitation.eventSupplier.id,
+            },
+            data: {
+              status: "ACCEPTED",
+            },
+          });
+
+          await tx.eventSupplierInvitation.update({
+            where: {
+              id: invitation.id,
             },
             data: {
               status: "ACCEPTED",

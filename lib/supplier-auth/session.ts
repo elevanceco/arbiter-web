@@ -71,7 +71,7 @@ export async function createSupplierSession(
 
   // Validate invitation before creating a session.
   if (
-    invitation.status !== "PENDING" ||
+    (invitation.status !== "PENDING" && invitation.status !== "ACCEPTED") ||
     invitation.revokedAt ||
     invitation.expiresAt <= now ||
     !invitation.supplierId
@@ -212,7 +212,6 @@ export async function getSupplierSession(eventId: string) {
   if (!rawToken) return null;
 
   const sessionHash = hashSessionToken(rawToken);
-  console.log("session hash: " + sessionHash);
 
   const now = new Date();
 
@@ -244,7 +243,7 @@ export async function getSupplierSession(eventId: string) {
 
   // Validate invitation status and expiry.
   if (
-    invitation.status !== "PENDING" ||
+    (invitation.status !== "PENDING" && invitation.status !== "ACCEPTED") ||
     invitation.revokedAt ||
     invitation.expiresAt <= now
   ) {

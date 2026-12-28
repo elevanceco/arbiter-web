@@ -1,0 +1,46 @@
+# 23 12 2026 — Billing Planning
+
+**Objective:** Finalize Arbiter's billing rules before implementation.
+
+**Estimated time:** 45 minutes  
+**Schedule:** 6:15 AM – 7:00 AM
+
+---
+
+## Must Do
+
+✔ Review the existing `SourcingEventStatus` enum. @done(26-12-23 06:23)
+✔ Confirm which statuses count toward the 5-active-RFQ limit. @done(26-12-23 06:23)
+✔ Confirm whether Free organizations also have an active-RFQ limit. @done(26-12-23 06:23)
+✔ Confirm that the first free RFQ is granted once per organization. @started(26-12-23 06:23) @done(26-12-24 06:46) @lasted(1d23m51s)
+
+## Billing Rules
+
+✔ Confirm that pay-per-RFQ credits never expire. @done(26-12-24 06:46)
+✔ Confirm that monthly subscriptions last 30 days. @done(26-12-24 06:46)
+✔ Confirm that monthly subscriptions allow unlimited launches, subject to the 5-active-RFQ limit. @done(26-12-24 06:46)
+✔ Confirm that existing RFQs remain accessible after subscription expiry. @done(26-12-24 06:46)
+✔ Decide when a cancelled RFQ restores a purchased credit. @done(26-12-24 06:46)
+
+## If Time
+
+✔ Review the existing RFQ launch server action. @done(26-12-24 06:47)
+✔ Identify where billing entitlement checks should eventually be integrated. @done(26-12-24 06:47)
+
+---
+
+## Definition of Done
+
+✔ Active RFQ statuses are documented. @done(26-12-24 06:47)
+✔ Free-plan limits are decided. @done(26-12-24 06:47)
+✔ Credit restoration rules are decided. @done(26-12-24 06:47)
+✔ Billing rules are written in a project document. @done(26-12-24 06:47)
+
+## Notes / Carry Over
+
+- 
+
+## Next Session
+
+☐ Inspect existing Prisma models and relationships.
+☐ Begin billing architecture design.

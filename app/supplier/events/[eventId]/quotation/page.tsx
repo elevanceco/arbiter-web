@@ -248,9 +248,13 @@ export default async function SupplierQuotationPage({ params }: PageProps) {
                     : "Prepare your quotation"}
               </h2>
 
-              <p className="mt-1 text-sm text-muted-foreground">
-                {event.title}
-              </p>
+              <div className="mt-1 flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">{event.title}</p>
+
+                <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
+                  ROUND {event.roundNumber}
+                </span>
+              </div>
             </div>
           </div>
 

@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
 import { DashboardData, DashboardEvent } from "../types/dashboard";
+import { ACTIVE_EVENT_STATUSES } from "@/features/events/event-rules";
+import { EventSupplierStatus } from "@/lib/generated/prisma/enums";
 
-const EVENT_SUPPLIER_STATUSES = ["SELECTED", "INVITED", "ACCEPTED"] as const;
+const EVENT_SUPPLIER_STATUSES = Object.values(EventSupplierStatus);
 
 const eventSelect = {
   id: true,
@@ -74,7 +76,9 @@ export async function getDashboardData(
       prisma.sourcingEvent.count({
         where: {
           ...organizationFilter,
-          status: "OPEN",
+          status: {
+            in: [...ACTIVE_EVENT_STATUSES],
+          },
         },
       }),
 
@@ -105,7 +109,9 @@ export async function getDashboardData(
       prisma.sourcingEvent.findMany({
         where: {
           ...organizationFilter,
-          status: "OPEN",
+          status: {
+            in: [...ACTIVE_EVENT_STATUSES],
+          },
         },
         select: eventSelect,
         orderBy: {
